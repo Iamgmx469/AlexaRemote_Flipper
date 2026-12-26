@@ -149,7 +149,16 @@ bool alexa_esp32s2_flash(
 
     if(!storage_file_open(file, image_path, FSAM_READ, FSOM_OPEN_EXISTING)) goto cleanup;
     image_size64 = storage_file_size(file);
-    if(image_size64 < 4096 || image_size64 > 0x400000 || (image_size64 & 3)) goto cleanup;
+    if(image_size64 < 0x8002 || image_size64 > 0x400000 || (image_size64 & 3)) goto cleanup;
+    uint8_t image_magic = 0;
+    uint8_t partition_magic[2] = {0};
+    if(!storage_file_seek(file, 0x1000, true) ||
+       storage_file_read(file, &image_magic, 1) != 1 ||
+       image_magic != 0xE9) goto cleanup;
+    if(!storage_file_seek(file, 0x8000, true) ||
+       storage_file_read(file, partition_magic, 2) != 2 ||
+       partition_magic[0] != 0xAA || partition_magic[1] != 0x50) goto cleanup;
+    if(!storage_file_seek(file, 0, true)) goto cleanup;
     image_size = (uint32_t)image_size64;
 
     furi_stream_buffer_reset(uart.rx);
