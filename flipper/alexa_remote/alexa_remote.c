@@ -197,7 +197,8 @@ int32_t alexa_remote_app(void* p) {
     app_serial_handle = furi_hal_serial_control_acquire(FuriHalSerialIdUsart);
     furi_check(app_serial_handle);
     furi_hal_serial_init(app_serial_handle, UART_BAUD);
-    app->rx_stream = furi_stream_buffer_alloc(256, 1);\n    furi_hal_serial_async_rx_start(app_serial_handle, uart_rx_callback, app, false);
+    app->rx_stream = furi_stream_buffer_alloc(256, 1);
+    furi_hal_serial_async_rx_start(app_serial_handle, uart_rx_callback, app, false);
     app->storage = furi_record_open(RECORD_STORAGE);
     app->view_port = view_port_alloc();
     view_port_draw_callback_set(app->view_port, draw_callback, app);
