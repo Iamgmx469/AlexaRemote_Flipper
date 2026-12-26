@@ -97,6 +97,7 @@ static bool esp_command(
     size_t response_capacity,
     size_t* response_size) {
     uint8_t packet[FLASH_BLOCK + 32];
+    memset(packet, 0, 8);
     packet[0] = 0x00;
     packet[1] = opcode;
     packet[2] = (uint8_t)(payload_size & 0xFF);
