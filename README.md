@@ -2,7 +2,7 @@
 
 A Flipper Zero remote-control project targeting an Amazon Echo speaker, with an ESP32-S2 providing Wi-Fi connectivity.
 
-> **Status: bridge prototype in progress — not yet tested against a real Echo.** The project uses `alexa-remote2`, an unofficial integration that communicates with private Amazon interfaces. Amazon does not publish a general-purpose API for third-party apps to remotely operate an existing Echo's playback, volume, and announcements. This route may break or be restricted by Amazon.
+> **Status: firmware and bundled factory-image pipeline implemented; Flipper-side ESP32-S2 ROM flasher is being built and compiled. Not yet tested on physical hardware or against a real Echo.** The project uses `alexa-remote2`, an unofficial integration that communicates with private Amazon interfaces. Amazon does not publish a general-purpose API for third-party apps to remotely operate an existing Echo's playback, volume, and announcements. This route may break or be restricted by Amazon.
 
 ## Target experience
 
@@ -17,14 +17,18 @@ A Flipper Zero remote-control project targeting an Amazon Echo speaker, with an 
 - [x] API-key protected health, auth-status, device-list, and command routes.
 - [x] Amazon browser-proxy sign-in lifecycle started from the bridge API.
 - [x] Private session-file persistence and session restore path.
-- [x] Initial command adapters for absolute volume/mute, spoken announcements, text commands, and media transport.
-- [x] GitHub Actions syntax/install checks.
-- [ ] Verify Amazon login and session persistence with a real account.
-- [ ] Verify Echo discovery and each command against the actual speaker.
-- [ ] Implement reliable relative volume up/down.
-- [ ] Implement ESP32-S2 Wi-Fi provisioning and bridge client.
-- [ ] Implement the Flipper FAP interface and serial protocol.
-- [ ] Publish FAP and ESP32 firmware build artifacts.
+- [x] Initial command adapters for volume/mute, announcements, text commands, and media transport.
+- [x] ESP32-S2 Wi-Fi provisioning and HTTPS bridge client.
+- [x] Flipper FAP remote-control menu and UART command transport.
+- [x] GitHub Actions builds for ESP32-S2 firmware and Flipper FAP.
+- [x] Complete ESP32-S2 factory image assembled with bootloader, partition table, boot_app0, and application.
+- [x] Factory image bundled into the FAP assets.
+- [x] Initial Flipper-side ESP32-S2 ROM UART flashing implementation, including SLIP framing, flash blocks, and progress reporting.
+- [ ] Compile and verify the latest bundled installer build.
+- [ ] Verify ESP32-S2 flashing on the actual board.
+- [ ] Verify Amazon login, Echo discovery, and each command against the real speaker.
+- [ ] Deploy the bridge with the required public HTTPS endpoint and persistent private storage.
+- [ ] Verify the full Flipper → ESP32-S2 → bridge → Echo workflow.
 
 ## Important hosting requirement
 
