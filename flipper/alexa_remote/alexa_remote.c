@@ -6,6 +6,8 @@
 #include <furi_hal_serial.h>
 #include <stdio.h>
 #include <string.h>
+#include <storage/storage.h>
+#include "esp32s2_flasher.h"
 
 #define UART_BAUD 115200
 
@@ -14,6 +16,9 @@ typedef struct {
     bool exit;
     FuriHalSerialHandle* serial;
     char status[48];
+    ViewPort* view_port;
+    Storage* storage;
+    bool flash_confirm;
 } AlexaRemoteApp;
 
 static const char* menu_items[] = {
@@ -24,7 +29,7 @@ static const char* menu_items[] = {
     "Next track",
     "Previous track",
     "Announce test",
-    "Connection status"
+    "Install ESP32 firmware"
 };
 #define MENU_COUNT (sizeof(menu_items) / sizeof(menu_items[0]))
 
@@ -77,7 +82,23 @@ static void input_callback(InputEvent* event, void* context) {
         case 4: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"next\"}"; break;
         case 5: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"previous\"}"; break;
         case 6: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"announce\",\"text\":\"Alexa Remote is connected\"}"; break;
-        case 7: command = "{\"cmd\":\"PING\"}"; break;
+        case 7:
+            if(!app->flash_confirm) {
+                app->flash_confirm = true;
+                snprintf(app->status, sizeof(app->status), "BOOT+RESET, then OK");
+            } else {
+                snprintf(app->status, sizeof(app->status), "Connecting to ESP32...");
+                view_port_update(app->view_port);
+                bool ok = alexa_esp32s2_flash(
+                    app->storage,
+                    APP_ASSETS_PATH("esp32-s2-factory.bin"),
+                    NULL,
+                    NULL,
+                    app_serial_handle);
+                app->flash_confirm = false;
+                snprintf(app->status, sizeof(app->status), "%s", ok ? "Flash complete - reset ESP32" : "Flash failed - check wiring");
+            }
+            break;
         }
         if(command) {
             uart_send(command);
@@ -96,20 +117,22 @@ int32_t alexa_remote_app(void* p) {
     app_serial_handle = furi_hal_serial_control_acquire(FuriHalSerialIdUsart);
     furi_check(app_serial_handle);
     furi_hal_serial_init(app_serial_handle, UART_BAUD);
-    ViewPort* view_port = view_port_alloc();
-    view_port_draw_callback_set(view_port, draw_callback, app);
-    view_port_input_callback_set(view_port, input_callback, app);
+    app->storage = furi_record_open(RECORD_STORAGE);
+    app->view_port = view_port_alloc();
+    view_port_draw_callback_set(app->view_port, draw_callback, app);
+    view_port_input_callback_set(app->view_port, input_callback, app);
     Gui* gui = furi_record_open(RECORD_GUI);
-    gui_add_view_port(gui, view_port, GuiLayerFullscreen);
+    gui_add_view_port(gui, app->view_port, GuiLayerFullscreen);
 
     while(!app->exit) {
-        view_port_update(view_port);
+        view_port_update(app->view_port);
         furi_delay_ms(20);
     }
 
-    gui_remove_view_port(gui, view_port);
+    gui_remove_view_port(gui, app->view_port);
     furi_record_close(RECORD_GUI);
-    view_port_free(view_port);
+    view_port_free(app->view_port);
+    furi_record_close(RECORD_STORAGE);
     furi_hal_serial_deinit(app_serial_handle);
     furi_hal_serial_control_release(app_serial_handle);
     app_serial_handle = NULL;
