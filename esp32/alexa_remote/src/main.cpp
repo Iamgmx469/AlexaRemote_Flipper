@@ -21,6 +21,7 @@ static String bridgeUrl;
 static String apiKey;
 static String lineBuffer;
 static uint32_t lastWifiAttempt = 0;
+static int trackedVolume = 30;
 
 void sendReply(JsonDocument &doc) {
   serializeJson(doc, FlipperSerial);
@@ -109,8 +110,18 @@ void handleCommand(const String &line) {
   }
   if (!strcmp(command, "COMMAND")) {
     payload["device"] = incoming["device"] | "";
-    payload["action"] = action;
-    if (incoming["value"].is<int>()) payload["value"] = incoming["value"].as<int>();
+    if (!strcmp(action, "volume_up") || !strcmp(action, "volume_down")) {
+      trackedVolume += !strcmp(action, "volume_up") ? 5 : -5;
+      trackedVolume = constrain(trackedVolume, 0, 100);
+      prefs.begin("alexa-remote", false);
+      prefs.putInt("volume", trackedVolume);
+      prefs.end();
+      payload["action"] = "set_volume";
+      payload["value"] = trackedVolume;
+    } else {
+      payload["action"] = action;
+      if (incoming["value"].is<int>()) payload["value"] = incoming["value"].as<int>();
+    }
     if (incoming["text"].is<const char*>()) payload["text"] = incoming["text"].as<const char*>();
     if (!postJson("/api/command", payload, response)) { sendReply(response); return; }
     sendReply(response); return;
@@ -127,6 +138,7 @@ void setup() {
   prefs.begin("alexa-remote", true);
   bridgeUrl = prefs.getString("bridge", "");
   apiKey = prefs.getString("key", "");
+  trackedVolume = prefs.getInt("volume", 30);
   prefs.end();
   WiFi.mode(WIFI_STA);
   FlipperSerial.println("{\"event\":\"ready\",\"firmware\":\"0.1.0\"}");
