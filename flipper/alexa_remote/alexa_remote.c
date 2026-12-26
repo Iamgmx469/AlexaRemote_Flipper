@@ -70,8 +70,8 @@ static void input_callback(InputEvent* event, void* context) {
     } else if(event->key == InputKeyOk) {
         const char* command = NULL;
         switch(app->selected) {
-        case 0: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"set_volume\",\"value\":50}"; break;
-        case 1: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"set_volume\",\"value\":20}"; break;
+        case 0: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"volume_up\"}"; break;
+        case 1: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"volume_down\"}"; break;
         case 2: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"mute\"}"; break;
         case 3: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"play\"}"; break;
         case 4: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"next\"}"; break;
