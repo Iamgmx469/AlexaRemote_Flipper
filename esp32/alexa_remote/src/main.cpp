@@ -120,6 +120,12 @@ void handleCommand(const String &line) {
       payload["value"] = trackedVolume;
     } else {
       payload["action"] = action;
+      if (!strcmp(action, "mute")) {
+        trackedVolume = 0;
+        prefs.begin("alexa-remote", false);
+        prefs.putInt("volume", trackedVolume);
+        prefs.end();
+      }
       if (incoming["value"].is<int>()) payload["value"] = incoming["value"].as<int>();
     }
     if (incoming["text"].is<const char*>()) payload["text"] = incoming["text"].as<const char*>();
