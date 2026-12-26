@@ -11,4 +11,5 @@ App(
     fap_weburl="https://github.com/Iamgmx469/AlexaRemote_Flipper",
     requires=["gui", "storage"],
     fap_file_assets="assets",
+    fap_icon="icon.png",
 )
