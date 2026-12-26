@@ -125,14 +125,16 @@ app.post("/api/auth/start", (_req, res) => {
     .finally(() => { authStarting = false; });
   res.status(202).json({ state: "starting_amazon_login", proxyHost: PROXY_OWN_IP, proxyPort: PROXY_PORT });
 });
-app.get("/api/auth/status", (_req, res) => res.json({
+const authStatus = (_req, res) => res.json({
   authenticated: ready,
   state: authState,
   loginUrl,
   error: authError
-}));
+});
+app.get("/api/auth/status", authStatus);
+app.post("/api/auth/status", authStatus);
 
-app.get("/api/devices", async (_req, res) => {
+const listDevices = async (_req, res) => {
   if (!ready) return res.status(503).json({ error: "not_authenticated", state: authState });
   try {
     const result = await callAlexa("getDevices");
@@ -150,7 +152,9 @@ app.get("/api/devices", async (_req, res) => {
   } catch (error) {
     res.status(502).json({ error: "device_lookup_failed", detail: String(error.message || error) });
   }
-});
+};
+app.get("/api/devices", listDevices);
+app.post("/api/devices", listDevices);
 
 app.post("/api/command", async (req, res) => {
   if (!ready) return res.status(503).json({ error: "not_authenticated", state: authState });
