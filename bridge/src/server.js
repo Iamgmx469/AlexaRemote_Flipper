@@ -75,7 +75,9 @@ function startAlexa(savedCookieData) {
     client.on("ws-disconnect", () => console.warn("Alexa push connection disconnected"));
 
     client.init({
-      cookie: savedCookieData || undefined,
+      cookie: savedCookieData?.localCookie || savedCookieData?.cookie || undefined,
+      formerRegistrationData: savedCookieData || undefined,
+      macDms: savedCookieData?.macDms || undefined,
       proxyOnly: !savedCookieData,
       setupProxy: !savedCookieData,
       proxyOwnIp: PROXY_OWN_IP,
@@ -84,8 +86,7 @@ function startAlexa(savedCookieData) {
       acceptLanguage: "en-GB",
       bluetooth: false,
       notifications: false,
-      usePushConnection: false,
-      logger: { info: (...args) => console.info("[alexa]", ...args), warn: (...args) => console.warn("[alexa]", ...args), error: (...args) => console.error("[alexa]", ...args), debug: () => {} }
+      usePushConnection: false 
     }, (error) => {
       if (error) {
         const message = String(error.message || error);
