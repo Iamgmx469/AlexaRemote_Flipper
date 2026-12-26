@@ -183,10 +183,10 @@ app.post("/api/command", async (req, res) => {
       result = await callAlexa("sendMessage", targetDevice, "volume", volume);
     } else if (action === "announce") {
       if (typeof phrase !== "string" || !phrase.trim() || phrase.length > 250) return res.status(400).json({ error: "invalid_announcement" });
-      result = await callAlexa("sendSequenceCommand", targetDevice, "speak", phrase.trim());
+      result = await callAlexa("sendSequenceCommand", targetDevice, "speak", phrase.trim(), undefined);
     } else if (action === "text_command") {
       if (typeof phrase !== "string" || !phrase.trim() || phrase.length > 250) return res.status(400).json({ error: "invalid_text_command" });
-      result = await callAlexa("sendSequenceCommand", targetDevice, "textCommand", phrase.trim());
+      result = await callAlexa("sendSequenceCommand", targetDevice, "textCommand", phrase.trim(), undefined);
     } else if (["play", "pause", "next", "previous"].includes(action)) {
       result = await callAlexa("sendMessage", targetDevice, action, null);
     } else {
