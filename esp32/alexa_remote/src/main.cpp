@@ -34,7 +34,8 @@ void sendError(const char *message) {
   sendReply(doc);
 }
 bool ensureWifi() {
-  if (WiFi.status() == WL_CONNECTED) return true;
+  const bool needsBridgeSetup = bridgeUrl.isEmpty() || apiKey.length() < 24;
+  if (WiFi.status() == WL_CONNECTED && !needsBridgeSetup) return true;
   WiFi.mode(WIFI_STA);
   WiFiManager wm;
   wm.setConfigPortalTimeout(300);
@@ -42,7 +43,11 @@ bool ensureWifi() {
   WiFiManagerParameter keyField("bridgekey", "Bridge API key", apiKey.c_str(), 160);
   wm.addParameter(&bridgeField);
   wm.addParameter(&keyField);
-  bool connected = wm.autoConnect("AlexaRemote-Setup");
+  // If Wi-Fi is already saved but bridge credentials are missing, explicitly
+  // open the portal; autoConnect() would otherwise return immediately.
+  bool connected = needsBridgeSetup && WiFi.status() == WL_CONNECTED
+    ? wm.startConfigPortal("AlexaRemote-Setup")
+    : wm.autoConnect("AlexaRemote-Setup");
   if (connected && WiFi.status() == WL_CONNECTED) {
     String enteredUrl = bridgeField.getValue();
     String enteredKey = keyField.getValue();
@@ -56,7 +61,8 @@ bool ensureWifi() {
       prefs.end();
     }
   }
-  return connected && WiFi.status() == WL_CONNECTED;
+  return connected && WiFi.status() == WL_CONNECTED &&
+         bridgeUrl.startsWith("https://") && apiKey.length() >= 24;
 }
 bool postJson(const char *path, JsonDocument &payload, JsonDocument &response) {
   if (!ensureWifi()) { sendError("wifi_not_connected"); return false; }
