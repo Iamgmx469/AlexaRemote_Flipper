@@ -158,19 +158,30 @@ app.post("/api/command", async (req, res) => {
   if (typeof device !== "string" || !device.trim() || device.length > 128) return res.status(400).json({ error: "invalid_device" });
 
   try {
+    let targetDevice = device;
+    if (device === "default") {
+      const inventory = await callAlexa("getDevices");
+      const echoes = (inventory?.devices || []).filter(item => {
+        const family = String(item.deviceFamily || "").toUpperCase();
+        const type = String(item.deviceType || "").toLowerCase();
+        return family === "ECHO" || family === "WHA" || type.includes("echo");
+      });
+      if (!echoes.length) return res.status(404).json({ error: "no_echo_devices_found" });
+      targetDevice = echoes[0].serialNumber;
+    }
     let result;
     if (action === "set_volume" || action === "mute") {
       const volume = action === "mute" ? 0 : Number(value);
       if (!Number.isInteger(volume) || volume < 0 || volume > 100) return res.status(400).json({ error: "invalid_volume", expected: "integer 0-100" });
-      result = await callAlexa("sendMessage", device, "volume", volume);
+      result = await callAlexa("sendMessage", targetDevice, "volume", volume);
     } else if (action === "announce") {
       if (typeof phrase !== "string" || !phrase.trim() || phrase.length > 250) return res.status(400).json({ error: "invalid_announcement" });
-      result = await callAlexa("sendSequenceCommand", device, "speak", phrase.trim());
+      result = await callAlexa("sendSequenceCommand", targetDevice, "speak", phrase.trim());
     } else if (action === "text_command") {
       if (typeof phrase !== "string" || !phrase.trim() || phrase.length > 250) return res.status(400).json({ error: "invalid_text_command" });
-      result = await callAlexa("sendSequenceCommand", device, "textCommand", phrase.trim());
+      result = await callAlexa("sendSequenceCommand", targetDevice, "textCommand", phrase.trim());
     } else if (["play", "pause", "next", "previous"].includes(action)) {
-      result = await callAlexa("sendMessage", device, action, null);
+      result = await callAlexa("sendMessage", targetDevice, action, null);
     } else {
       return res.status(400).json({ error: "unsupported_action" });
     }
