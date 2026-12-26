@@ -9,6 +9,6 @@ App(
     fap_description="Control an Amazon Echo through an ESP32-S2 Wi-Fi bridge",
     fap_author="Iamgmx469",
     fap_weburl="https://github.com/Iamgmx469/AlexaRemote_Flipper",
-    requires=["gui"],
+    requires=["gui", "storage"],
     fap_file_assets="assets",
 )
