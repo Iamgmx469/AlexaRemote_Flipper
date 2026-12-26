@@ -5,6 +5,7 @@
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 #include <Preferences.h>
+#include "bridge_ca.h"
 
 #ifndef FLIPPER_RX_PIN
 #define FLIPPER_RX_PIN 16
@@ -12,18 +13,7 @@
 #ifndef FLIPPER_TX_PIN
 #define FLIPPER_TX_PIN 17
 #endif
-#ifndef AMAZON_BRIDGE_ROOT_CA
-#define AMAZON_BRIDGE_ROOT_CA R"EOF(
------BEGIN CERTIFICATE-----
-MIIFazCCA1OgAwIBAgIRAIIQz7DSQONZRGP7Tjv/8QwDQYJKoZIhvcNAQELBQAw
-TzELMAkGA1UEBhMCVVMxEzARBgNVBAoTCkludGVybmV0IFgyMRkwFwYDVQQDExBJ
-bnRlcm1lZGlhdGUgQ29ycG9yYXRlIENBMB4XDTIwMDkwNDAwMDAwMFoXDTI1MDkw
-MzIzNTk1OVowTzELMAkGA1UEBhMCVVMxEzARBgNVBAoTCkludGVybmV0IFgyMRkw
-FwYDVQQDExBJbnRlcm1lZGlhdGUgQ29ycG9yYXRlIENBMIICIjANBgkqhkiG9w0B
-AQEFAAOCAg8AMIICCgKCAgEAuY...
------END CERTIFICATE-----
-)EOF"
-#endif
+
 
 static HardwareSerial FlipperSerial(1);
 static Preferences prefs;
@@ -71,7 +61,7 @@ bool postJson(const char *path, JsonDocument &payload, JsonDocument &response) {
   if (!ensureWifi()) { sendError("wifi_not_connected"); return false; }
   if (bridgeUrl.isEmpty() || apiKey.isEmpty()) { sendError("bridge_not_configured"); return false; }
   WiFiClientSecure client;
-  client.setCACert(AMAZON_BRIDGE_ROOT_CA);
+  client.setCACert(ALEXA_REMOTE_ROOT_CA);
   HTTPClient http;
   String url = bridgeUrl + path;
   if (!http.begin(client, url)) { sendError("https_start_failed"); return false; }
