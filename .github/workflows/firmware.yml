@@ -14,34 +14,31 @@ on:
   workflow_dispatch:
 
 jobs:
-  esp32:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install PlatformIO
-        run: pip install platformio
+      - name: Install build tools
+        run: |
+          pip install platformio ufbt
       - name: Build ESP32-S2 firmware
         run: pio run -d esp32/alexa_remote
-      - uses: actions/upload-artifact@v4
-        with:
-          name: alexa-remote-esp32-s2
-          path: esp32/alexa_remote/.pio/build/esp32-s2/firmware.bin
-  flipper:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install uFBT
-        run: pip install ufbt
-      - name: Build Flipper FAP
+      - name: Bundle ESP32 firmware into Flipper app assets
+        run: |
+          mkdir -p flipper/alexa_remote/assets
+          cp esp32/alexa_remote/.pio/build/esp32-s2/firmware.bin flipper/alexa_remote/assets/esp32-s2-firmware.bin
+          sha256sum flipper/alexa_remote/assets/esp32-s2-firmware.bin
+      - name: Build Flipper FAP with bundled firmware
         working-directory: flipper/alexa_remote
         run: ufbt
       - uses: actions/upload-artifact@v4
         with:
           name: alexa-remote-flipper-fap
           path: flipper/alexa_remote/dist/*.fap
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alexa-remote-esp32-s2-standalone
+          path: esp32/alexa_remote/.pio/build/esp32-s2/firmware.bin
