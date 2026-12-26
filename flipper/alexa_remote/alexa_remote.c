@@ -24,8 +24,8 @@ typedef struct {
 static const char* menu_items[] = {
     "Volume up",
     "Volume down",
-    "Mute",
-    "Play / pause",
+    "Volume to 0",
+    "Play",
     "Next track",
     "Previous track",
     "Announce test",
