@@ -43,7 +43,7 @@ static FuriHalSerialHandle* app_serial_handle = NULL;
 
 static void uart_rx_callback(FuriHalSerialHandle* handle, FuriHalSerialRxEvent event, void* context) {
     AlexaRemoteApp* app = context;
-    if(event != FuriHalSerialRxEventData) return;
+    if(!(event & FuriHalSerialRxEventData)) return;
     while(furi_hal_serial_async_rx_available(handle)) {
         uint8_t byte = furi_hal_serial_async_rx(handle);
         furi_stream_buffer_send(app->rx_stream, &byte, 1, 0);
