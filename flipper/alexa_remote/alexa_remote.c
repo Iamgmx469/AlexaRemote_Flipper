@@ -70,13 +70,13 @@ static void input_callback(InputEvent* event, void* context) {
     } else if(event->key == InputKeyOk) {
         const char* command = NULL;
         switch(app->selected) {
-        case 0: command = "{\"cmd\":\"COMMAND\",\"device\":\"Echo\",\"action\":\"set_volume\",\"value\":50}"; break;
-        case 1: command = "{\"cmd\":\"COMMAND\",\"device\":\"Echo\",\"action\":\"set_volume\",\"value\":20}"; break;
-        case 2: command = "{\"cmd\":\"COMMAND\",\"device\":\"Echo\",\"action\":\"mute\"}"; break;
-        case 3: command = "{\"cmd\":\"COMMAND\",\"device\":\"Echo\",\"action\":\"play\"}"; break;
-        case 4: command = "{\"cmd\":\"COMMAND\",\"device\":\"Echo\",\"action\":\"next\"}"; break;
-        case 5: command = "{\"cmd\":\"COMMAND\",\"device\":\"Echo\",\"action\":\"previous\"}"; break;
-        case 6: command = "{\"cmd\":\"COMMAND\",\"device\":\"Echo\",\"action\":\"announce\",\"text\":\"Alexa Remote is connected\"}"; break;
+        case 0: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"set_volume\",\"value\":50}"; break;
+        case 1: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"set_volume\",\"value\":20}"; break;
+        case 2: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"mute\"}"; break;
+        case 3: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"play\"}"; break;
+        case 4: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"next\"}"; break;
+        case 5: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"previous\"}"; break;
+        case 6: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"announce\",\"text\":\"Alexa Remote is connected\"}"; break;
         case 7: command = "{\"cmd\":\"PING\"}"; break;
         }
         if(command) {
