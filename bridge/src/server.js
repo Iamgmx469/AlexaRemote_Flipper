@@ -200,7 +200,11 @@ app.post("/api/command", async (req, res) => {
 
 const savedCookieData = loadAuth();
 if (savedCookieData) {
-  startAlexa(savedCookieData).catch(error => console.error("Saved Amazon session could not be restored:", error.message || error));
+  // Prevent a parallel first-time login from racing session restoration.
+  authStarting = true;
+  startAlexa(savedCookieData)
+    .catch(error => console.error("Saved Amazon session could not be restored:", error.message || error))
+    .finally(() => { authStarting = false; });
 }
 if (PROXY_OWN_IP === "127.0.0.1" || PROXY_OWN_IP === "localhost") console.warn("Set PROXY_OWN_IP to the public hostname used for the Amazon sign-in proxy.");
 app.listen(PORT, "0.0.0.0", () => console.log(`Alexa Remote bridge listening on :${PORT}`));
