@@ -20,7 +20,7 @@ let authError = null;
 let authStarting = false;
 
 function saveAuth(value) {
-  if (!value) return;
+  if (!value?.cookie || !value?.formerRegistrationData) return;
   fs.mkdirSync(path.dirname(AUTH_FILE), { recursive: true });
   const temp = AUTH_FILE + ".tmp";
   fs.writeFileSync(temp, JSON.stringify(value), { mode: 0o600 });
@@ -57,7 +57,9 @@ function initAlexa(savedAuth) {
     // alexa-remote2's proxy flow first calls back with an instruction to open
     // the proxy URL, then calls back again after Amazon login completes.
     client.init({
-      cookie: savedAuth || undefined,
+      authMethod: "proxy",
+      cookie: savedAuth?.cookie || undefined,
+      formerRegistrationData: savedAuth?.formerRegistrationData || undefined,
       amazonPage: AMAZON_DOMAIN,
       alexaServiceHost: ALEXA_HOST,
       acceptLanguage: "en-GB",
@@ -88,10 +90,11 @@ function initAlexa(savedAuth) {
       // Keep the library's complete refreshed auth payload; never log it.
       // alexa-remote2 emits this again when its session is refreshed.
       try {
-        const payload = cookieData && typeof cookieData === "object"
-          ? cookieData
-          : (client.cookie && typeof client.cookie === "object" ? client.cookie : null);
-        if (payload) saveAuth(payload);
+        const payload = {
+          cookie: client.cookie || cookieData,
+          formerRegistrationData: client.formerRegistrationData
+        };
+        saveAuth(payload);
       } catch (e) {
         console.error("Could not persist refreshed Alexa session:", e.message || e);
       }
