@@ -28,10 +28,13 @@ static const char* menu_items[] = {
 };
 #define MENU_COUNT (sizeof(menu_items) / sizeof(menu_items[0]))
 
+static FuriHalSerialHandle* app_serial_handle = NULL;
+
 static void uart_send(const char* json) {
-    furi_hal_uart_tx(FuriHalUartIdUSART1, (const uint8_t*)json, strlen(json));
+    if(!app_serial_handle) return;
+    furi_hal_serial_tx(app_serial_handle, (const uint8_t*)json, strlen(json));
     const uint8_t newline = '\n';
-    furi_hal_uart_tx(FuriHalUartIdUSART1, &newline, 1);
+    furi_hal_serial_tx(app_serial_handle, &newline, 1);
 }
 
 static void draw_callback(Canvas* canvas, void* context) {
