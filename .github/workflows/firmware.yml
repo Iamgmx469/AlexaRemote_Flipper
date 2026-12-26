@@ -1,0 +1,47 @@
+name: Alexa Remote firmware builds
+
+on:
+  push:
+    paths:
+      - "flipper/**"
+      - "esp32/**"
+      - ".github/workflows/firmware.yml"
+  pull_request:
+    paths:
+      - "flipper/**"
+      - "esp32/**"
+      - ".github/workflows/firmware.yml"
+  workflow_dispatch:
+
+jobs:
+  esp32:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PlatformIO
+        run: pip install platformio
+      - name: Build ESP32-S2 firmware
+        run: pio run -d esp32/alexa_remote
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alexa-remote-esp32-s2
+          path: esp32/alexa_remote/.pio/build/esp32-s2/firmware.bin
+  flipper:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install uFBT
+        run: pip install ufbt
+      - name: Build Flipper FAP
+        working-directory: flipper/alexa_remote
+        run: ufbt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alexa-remote-flipper-fap
+          path: flipper/alexa_remote/dist/*.fap
