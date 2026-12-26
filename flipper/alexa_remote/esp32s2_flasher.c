@@ -177,6 +177,15 @@ bool alexa_esp32s2_flash(
     }
     if(!synced) goto stop_uart;
 
+    /* ESP32-S2 ROM emits seven additional SYNC replies after the first ACK. */
+    for(uint8_t i = 0; i < 7; i++) {
+        size_t sync_length = 0;
+        if(!slip_read_packet(&uart, response, sizeof(response), &sync_length, 1500)) goto stop_uart;
+        if(sync_length < 10 || response[0] != 0x01 || response[1] != ESP_SYNC) goto stop_uart;
+        uint16_t sync_data_length = (uint16_t)response[2] | ((uint16_t)response[3] << 8);
+        if((size_t)sync_data_length + 8 > sync_length || !command_ok(response, sync_data_length)) goto stop_uart;
+    }
+
     uint32_t erase_size = (image_size + 4095U) & ~4095U;
     uint32_t blocks = (image_size + FLASH_BLOCK - 1U) / FLASH_BLOCK;
     put_u32(payload, erase_size);
