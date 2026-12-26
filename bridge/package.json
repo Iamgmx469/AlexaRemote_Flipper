@@ -1,0 +1,16 @@
+{
+  "name": "alexa-remote-flipper-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "alexa-remote2": "9.0.0",
+    "express": "^5.1.0"
+  }
+}
