@@ -3,7 +3,7 @@ App(
     name="Alexa Remote",
     apptype=FlipperAppType.EXTERNAL,
     entry_point="alexa_remote_app",
-    stack_size=4 * 1024,
+    stack_size=8 * 1024,
     fap_version="0.2",
     fap_category="Tools",
     fap_description="Control an Amazon Echo through an ESP32-S2 Wi-Fi bridge",
