@@ -216,7 +216,8 @@ int32_t alexa_remote_app(void* p) {
     view_port_free(app->view_port);
     furi_record_close(RECORD_STORAGE);
     furi_hal_serial_async_rx_stop(app_serial_handle);
-    furi_stream_buffer_free(app->rx_stream);\n    furi_hal_serial_deinit(app_serial_handle);
+    furi_stream_buffer_free(app->rx_stream);
+    furi_hal_serial_deinit(app_serial_handle);
     furi_hal_serial_control_release(app_serial_handle);
     app_serial_handle = NULL;
     free(app);
