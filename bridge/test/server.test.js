@@ -99,3 +99,27 @@ test("Amazon sign-in starts its local proxy and exposes the login URL", async ()
   assert.equal(status.state, "waiting_for_amazon_login");
   assert.match(status.loginUrl, /^http:\/\/127\.0\.0\.1:\d+\/?$/);
 });
+
+test("setup panel is served without exposing the bridge API key", async () => {
+  const response = await fetch(baseUrl + "/");
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(html, /Start Amazon sign-in/);
+  assert.match(html, /Sign-in link host did not match this bridge/);
+  assert.equal(html.includes(apiKey), false);
+});
+
+test("device discovery and commands stay unavailable until Amazon authentication", async () => {
+  const headers = { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" };
+  const devices = await fetch(baseUrl + "/api/devices", { headers });
+  assert.equal(devices.status, 503);
+  assert.deepEqual(await devices.json(), { error: "not_authenticated", state: "not_authenticated" });
+
+  const command = await fetch(baseUrl + "/api/command", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ device: "default", action: "play" })
+  });
+  assert.equal(command.status, 503);
+  assert.deepEqual(await command.json(), { error: "not_authenticated", state: "not_authenticated" });
+});
