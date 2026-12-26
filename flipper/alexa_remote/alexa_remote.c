@@ -37,7 +37,7 @@ static const char* menu_items[] = {
     "Play",
     "Next track",
     "Previous track",
-    "Announce test",
+    "Custom announcement",
     "Connection status",
     "Install ESP32 firmware"
 };
