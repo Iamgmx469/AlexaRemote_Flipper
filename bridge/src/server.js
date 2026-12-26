@@ -45,7 +45,7 @@ function safeEqual(a, b) {
   return aa.length === bb.length && crypto.timingSafeEqual(aa, bb);
 }
 function requireKey(req, res, next) {
-  const supplied = req.get("authorization")?.replace(/^Bearer\\s+/i, "");
+  const supplied = req.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!API_KEY || !safeEqual(supplied, API_KEY)) return res.status(401).json({ error: "unauthorized" });
   next();
 }
@@ -87,7 +87,7 @@ function startAlexa(savedCookieData) {
     }, (error) => {
       if (error) {
         const message = String(error.message || error);
-        const url = message.match(/https?:\\/\\/[^\\s]+/i)?.[0];
+        const url = message.match(/https?:\/\/[^\s]+/i)?.[0];
         if (url && !savedCookieData) {
           loginUrl = url;
           authState = "waiting_for_amazon_login";
