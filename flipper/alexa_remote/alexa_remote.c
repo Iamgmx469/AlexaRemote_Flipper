@@ -67,7 +67,8 @@ static void process_uart_line(AlexaRemoteApp* app) {
         snprintf(app->status, sizeof(app->status), "Amazon connected");
     } else if(strstr(app->rx_line, "\"wifi\":true")) {
         snprintf(app->status, sizeof(app->status), "Wi-Fi connected");
-    } else if(strstr(app->rx_line, "\"state\":\"not_authenticated\"")) {
+    } else if(strstr(app->rx_line, "\"state\":\"not_authenticated\"") ||
+              strstr(app->rx_line, "\"authenticated\":false")) {
         snprintf(app->status, sizeof(app->status), "Amazon sign-in needed");
     } else if(strstr(app->rx_line, "\"ok\":true")) {
         snprintf(app->status, sizeof(app->status), "Bridge command accepted");
