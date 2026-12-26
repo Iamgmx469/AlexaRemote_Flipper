@@ -14,7 +14,6 @@ typedef struct {
     uint8_t selected;
     bool exit;
     char status[48];
-    FuriMessageQueue* queue;
 } AlexaRemoteApp;
 
 static const char* menu_items[] = {
@@ -89,7 +88,6 @@ int32_t alexa_remote_app(void* p) {
     AlexaRemoteApp* app = malloc(sizeof(AlexaRemoteApp));
     if(!app) return 255;
     memset(app, 0, sizeof(AlexaRemoteApp));
-    app->queue = furi_message_queue_alloc(8, sizeof(InputEvent));
     snprintf(app->status, sizeof(app->status), "Connect ESP32 UART");
 
     furi_hal_uart_init(FuriHalUartIdUSART1, UART_BAUD);
@@ -100,10 +98,6 @@ int32_t alexa_remote_app(void* p) {
     gui_add_view_port(gui, view_port, GuiLayerFullscreen);
 
     while(!app->exit) {
-        InputEvent event;
-        if(furi_message_queue_get(app->queue, &event, 100) == FuriStatusOk) {
-            input_callback(&event, app);
-        }
         view_port_update(view_port);
         furi_delay_ms(20);
     }
@@ -112,7 +106,6 @@ int32_t alexa_remote_app(void* p) {
     furi_record_close(RECORD_GUI);
     view_port_free(view_port);
     furi_hal_uart_deinit(FuriHalUartIdUSART1);
-    furi_message_queue_free(app->queue);
     free(app);
     return 0;
 }
