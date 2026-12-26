@@ -28,13 +28,13 @@ static bool uart_read_byte(FlashUart* uart, uint8_t* out, uint32_t timeout_ms) {
     return furi_stream_buffer_receive(uart->rx, out, 1, furi_ms_to_ticks(timeout_ms)) == 1;
 }
 
-static bool slip_read_packet(FlashUart* uart, uint8_t* out, size_t capacity, size_t* out_len) {
+static bool slip_read_packet(FlashUart* uart, uint8_t* out, size_t capacity, size_t* out_len, uint32_t timeout_ms) {
     bool started = false;
     bool escaped = false;
     size_t used = 0;
     uint8_t byte = 0;
     uint32_t elapsed = 0;
-    while(elapsed < 5000) {
+    while(elapsed < timeout_ms) {
         if(!uart_read_byte(uart, &byte, 100)) {
             elapsed += 100;
             continue;
@@ -95,7 +95,8 @@ static bool esp_command(
     uint32_t checksum,
     uint8_t* response,
     size_t response_capacity,
-    size_t* response_size) {
+    size_t* response_size,
+    uint32_t timeout_ms) {
     uint8_t packet[FLASH_BLOCK + 32];
     memset(packet, 0, 8);
     packet[0] = 0x00;
@@ -108,7 +109,7 @@ static bool esp_command(
 
     for(uint8_t attempt = 0; attempt < 8; attempt++) {
         size_t length = 0;
-        if(!slip_read_packet(uart, response, response_capacity, &length)) return false;
+        if(!slip_read_packet(uart, response, response_capacity, &length, timeout_ms)) return false;
         if(length < 8) continue;
         if(response[0] != 0x01 || response[1] != opcode) continue;
         uint16_t data_len = (uint16_t)response[2] | ((uint16_t)response[3] << 8);
@@ -160,7 +161,7 @@ bool alexa_esp32s2_flash(
     memset(sync_data + 4, 0x55, 32);
     bool synced = false;
     for(uint8_t i = 0; i < 8 && !synced; i++) {
-        if(esp_command(serial, &uart, ESP_SYNC, sync_data, sizeof(sync_data), 0, response, sizeof(response), &response_size)) {
+        if(esp_command(serial, &uart, ESP_SYNC, sync_data, sizeof(sync_data), 0, response, sizeof(response), &response_size, 1500)) {
             synced = command_ok(response, response_size);
         }
         if(!synced) furi_delay_ms(100);
@@ -173,7 +174,7 @@ bool alexa_esp32s2_flash(
     put_u32(payload + 4, blocks);
     put_u32(payload + 8, FLASH_BLOCK);
     put_u32(payload + 12, 0);
-    if(!esp_command(serial, &uart, ESP_FLASH_BEGIN, payload, 16, 0, response, sizeof(response), &response_size) ||
+    if(!esp_command(serial, &uart, ESP_FLASH_BEGIN, payload, 16, 0, response, sizeof(response), &response_size, 60000) ||
        !command_ok(response, response_size)) goto stop_uart;
 
     uint32_t written = 0;
@@ -188,14 +189,14 @@ bool alexa_esp32s2_flash(
         put_u32(payload + 12, 0);
         uint32_t checksum = 0xEF;
         for(uint32_t i = 0; i < FLASH_BLOCK; i++) checksum ^= payload[16 + i];
-        if(!esp_command(serial, &uart, ESP_FLASH_DATA, payload, sizeof(payload), checksum, response, sizeof(response), &response_size) ||
+        if(!esp_command(serial, &uart, ESP_FLASH_DATA, payload, sizeof(payload), checksum, response, sizeof(response), &response_size, 5000) ||
            !command_ok(response, response_size)) goto stop_uart;
         written += amount;
         if(progress) progress(written, image_size, context);
     }
 
     put_u32(payload, 0);
-    if(!esp_command(serial, &uart, ESP_FLASH_END, payload, 4, 0, response, sizeof(response), &response_size) ||
+    if(!esp_command(serial, &uart, ESP_FLASH_END, payload, 4, 0, response, sizeof(response), &response_size, 5000) ||
        !command_ok(response, response_size)) goto stop_uart;
     success = true;
 
