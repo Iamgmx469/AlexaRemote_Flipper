@@ -35,6 +35,7 @@ static const char* menu_items[] = {
     "Volume down",
     "Volume to 0",
     "Play",
+    "Pause",
     "Next track",
     "Previous track",
     "Custom announcement",
@@ -212,22 +213,23 @@ static void input_callback(InputEvent* event, void* context) {
         case 1: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"volume_down\"}"; break;
         case 2: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"mute\"}"; break;
         case 3: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"play\"}"; break;
-        case 4: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"next\"}"; break;
-        case 5: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"previous\"}"; break;
-        case 6:
+        case 4: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"pause\"}"; break;
+        case 5: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"next\"}"; break;
+        case 6: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"previous\"}"; break;
+        case 7:
             memset(app->announcement, 0, sizeof(app->announcement));
             app->announcement_length = 0;
             app->announcement_char = 1;
             app->editing_announcement = true;
             break;
-        case 7:
+        case 8:
             uart_send("{\"cmd\":\"PING\"}");
             uart_send("{\"cmd\":\"AUTH_STATUS\"}");
             app->awaiting_reply = true;
             app->reply_deadline = furi_get_tick() + 5000;
             snprintf(app->status, sizeof(app->status), "Checking Wi-Fi and Amazon...");
             break;
-        case 8:
+        case 9:
             if(!app->flash_confirm) {
                 app->flash_confirm = true;
                 snprintf(app->status, sizeof(app->status), "Hold BOOT, tap RESET, then OK");
