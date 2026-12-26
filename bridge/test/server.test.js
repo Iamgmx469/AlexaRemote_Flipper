@@ -113,7 +113,7 @@ test("device discovery and commands stay unavailable until Amazon authentication
   const headers = { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" };
   const devices = await fetch(baseUrl + "/api/devices", { headers });
   assert.equal(devices.status, 503);
-  assert.deepEqual(await devices.json(), { error: "not_authenticated", state: "not_authenticated" });
+  assert.deepEqual(await devices.json(), { error: "not_authenticated", state: "waiting_for_amazon_login" });
 
   const command = await fetch(baseUrl + "/api/command", {
     method: "POST",
@@ -121,5 +121,5 @@ test("device discovery and commands stay unavailable until Amazon authentication
     body: JSON.stringify({ device: "default", action: "play" })
   });
   assert.equal(command.status, 503);
-  assert.deepEqual(await command.json(), { error: "not_authenticated", state: "not_authenticated" });
+  assert.deepEqual(await command.json(), { error: "not_authenticated", state: "waiting_for_amazon_login" });
 });
