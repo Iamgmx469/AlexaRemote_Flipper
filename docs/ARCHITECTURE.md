@@ -55,12 +55,12 @@ The bridge uses `alexa-remote2` 9.x. Its upstream documentation confirms the lib
 - Pair/configure the ESP32-S2 without a PC.
 - Connect the ESP32-S2 to the bridge using HTTPS and an API key.
 - Return actionable errors for authentication expiry, network loss, unsupported operations, and Amazon-side changes.
-- Build the Flipper FAP and ESP32 firmware as GitHub Actions artifacts.
+- Build the Flipper FAP with the complete ESP32-S2 factory image as a GitHub Actions artifact.
 
 ## Known gaps
 
 - No live Amazon account or Echo has been used to verify the new auth lifecycle or command adapters yet.
 - The bridge is not deployed; no hosting provider or domain has been selected.
-- The ESP32-S2 firmware and Flipper FAP are not implemented yet.
+- The Flipper-side ESP32-S2 ROM UART flasher has been added, including SLIP framing, sync, flash begin/data/end, image validation, and progress reporting; it still needs a successful latest FAP build and physical-board validation.
 - Volume up/down still needs a reliable current-volume read/relative-step implementation; the current API accepts an absolute volume and mute.
 - There is no microphone or voice-assistant feature.
