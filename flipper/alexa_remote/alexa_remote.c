@@ -49,18 +49,27 @@ static void draw_callback(Canvas* canvas, void* context) {
     canvas_draw_str(canvas, 3, 10, "Alexa Remote");
     canvas_set_font(canvas, FontSecondary);
     canvas_draw_str(canvas, 3, 21, "ESP32-S2 Wi-Fi bridge");
-    for(uint8_t i = 0; i < MENU_COUNT; i++) {
-        uint8_t y = 34 + i * 11;
-        if(i == app->selected) {
-            canvas_draw_box(canvas, 0, y - 9, 128, 11);
+    uint8_t first = app->selected > 3 ? app->selected - 3 : 0;
+    for(uint8_t row = 0; row < 4 && first + row < MENU_COUNT; row++) {
+        uint8_t item = first + row;
+        uint8_t y = 32 + row * 9;
+        if(item == app->selected) {
+            canvas_draw_box(canvas, 0, y - 8, 128, 9);
             canvas_set_color(canvas, ColorWhite);
         } else {
             canvas_set_color(canvas, ColorBlack);
         }
-        canvas_draw_str(canvas, 4, y, menu_items[i]);
+        canvas_draw_str(canvas, 4, y, menu_items[item]);
         canvas_set_color(canvas, ColorBlack);
     }
     canvas_draw_str(canvas, 3, 63, app->status);
+}
+
+static void flash_progress(uint32_t written, uint32_t total, void* context) {
+    AlexaRemoteApp* app = context;
+    uint32_t percent = total ? (written * 100U) / total : 0;
+    snprintf(app->status, sizeof(app->status), "Flashing ESP32 %lu%%", (unsigned long)percent);
+    view_port_update(app->view_port);
 }
 
 static void input_callback(InputEvent* event, void* context) {
@@ -92,8 +101,8 @@ static void input_callback(InputEvent* event, void* context) {
                 bool ok = alexa_esp32s2_flash(
                     app->storage,
                     APP_ASSETS_PATH("esp32-s2-factory.bin"),
-                    NULL,
-                    NULL,
+                    flash_progress,
+                    app,
                     app_serial_handle);
                 app->flash_confirm = false;
                 snprintf(app->status, sizeof(app->status), "%s", ok ? "Flash complete - reset ESP32" : "Flash failed - check wiring");
