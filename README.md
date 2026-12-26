@@ -2,7 +2,7 @@
 
 A Flipper Zero remote-control project targeting an Amazon Echo speaker, with an ESP32-S2 providing Wi-Fi connectivity.
 
-> **Status: firmware and bundled factory-image pipeline implemented; Flipper-side ESP32-S2 ROM flasher is being built and compiled. Not yet tested on physical hardware or against a real Echo.** The project uses `alexa-remote2`, an unofficial integration that communicates with private Amazon interfaces. Amazon does not publish a general-purpose API for third-party apps to remotely operate an existing Echo's playback, volume, and announcements. This route may break or be restricted by Amazon.
+> **Status: firmware and bundled factory-image pipeline implemented; Flipper-side ESP32-S2 ROM flasher compiles successfully; physical-board validation remains outstanding. Not yet tested on physical hardware or against a real Echo.** The project uses `alexa-remote2`, an unofficial integration that communicates with private Amazon interfaces. Amazon does not publish a general-purpose API for third-party apps to remotely operate an existing Echo's playback, volume, and announcements. This route may break or be restricted by Amazon.
 
 ## Target experience
 
@@ -24,7 +24,7 @@ A Flipper Zero remote-control project targeting an Amazon Echo speaker, with an 
 - [x] Complete ESP32-S2 factory image assembled with bootloader, partition table, boot_app0, and application.
 - [x] Factory image bundled into the FAP assets.
 - [x] Initial Flipper-side ESP32-S2 ROM UART flashing implementation, including SLIP framing, flash blocks, and progress reporting.
-- [ ] Compile and verify the latest bundled installer build.
+- [x] Compile the latest bundled installer build in GitHub Actions.
 - [ ] Verify ESP32-S2 flashing on the actual board.
 - [ ] Verify Amazon login, Echo discovery, and each command against the real speaker.
 - [ ] Deploy the bridge with the required public HTTPS endpoint and persistent private storage.
@@ -45,7 +45,7 @@ No hosting provider has been selected and nothing has been deployed. Do not ente
 
 ## Development notes
 
-The bridge requires Node.js 22.19 or newer because `alexa-remote2@9` requires it. See [architecture and feasibility notes](docs/ARCHITECTURE.md) and [bridge environment example](bridge/.env.example).
+The bridge requires Node.js 22.19 or newer because `alexa-remote2@9` requires it. See [architecture and feasibility notes](docs/ARCHITECTURE.md), [bridge deployment guide](docs/DEPLOYMENT.md), and [bridge environment example](bridge/.env.example).
 
 ## References
 
