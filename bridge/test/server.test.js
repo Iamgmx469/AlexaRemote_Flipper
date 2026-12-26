@@ -9,13 +9,19 @@ import path from "node:path";
 let child;
 let baseUrl;
 let dataDir;
+let apiKey = "test-bridge-key-with-sufficient-length";
+
+async function freePort() {
+  const server = createServer();
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  await new Promise(resolve => server.close(resolve));
+  return port;
+}
 
 before(async () => {
-  const portServer = createServer();
-  await new Promise(resolve => portServer.listen(0, "127.0.0.1", resolve));
-  const { port } = portServer.address();
-  await new Promise(resolve => portServer.close(resolve));
-
+  const port = await freePort();
+  const proxyPort = await freePort();
   dataDir = await mkdtemp(path.join(tmpdir(), "alexa-bridge-test-"));
   baseUrl = `http://127.0.0.1:${port}`;
   child = spawn(process.execPath, ["src/server.js"], {
@@ -23,7 +29,8 @@ before(async () => {
     env: {
       ...process.env,
       PORT: String(port),
-      BRIDGE_API_KEY: "test-bridge-key-with-sufficient-length",
+      PROXY_PORT: String(proxyPort),
+      BRIDGE_API_KEY: apiKey,
       ALEXA_AUTH_FILE: path.join(dataDir, "auth.json"),
       PROXY_OWN_IP: "127.0.0.1"
     },
@@ -64,10 +71,31 @@ test("API rejects requests without a valid bearer key", async () => {
 
 test("API accepts the configured key but reports Amazon as not yet authenticated", async () => {
   const response = await fetch(`${baseUrl}/api/auth/status`, {
-    headers: { Authorization: "Bearer test-bridge-key-with-sufficient-length" }
+    headers: { Authorization: `Bearer ${apiKey}` }
   });
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.authenticated, false);
   assert.equal(body.state, "not_authenticated");
+});
+
+test("Amazon sign-in starts its local proxy and exposes the login URL", async () => {
+  const started = await fetch(`${baseUrl}/api/auth/start`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: "{}"
+  });
+  assert.equal(started.status, 202);
+
+  let status;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const response = await fetch(`${baseUrl}/api/auth/status`, {
+      headers: { Authorization: `Bearer ${apiKey}` }
+    });
+    status = await response.json();
+    if (status.state === "waiting_for_amazon_login") break;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  assert.equal(status.state, "waiting_for_amazon_login");
+  assert.match(status.loginUrl, /^http:\/\/127\.0\.0\.1:\d+\/?$/);
 });
