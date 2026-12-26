@@ -77,6 +77,7 @@ function startAlexa(savedCookieData) {
     client.init({
       cookie: savedCookieData || undefined,
       proxyOnly: !savedCookieData,
+      setupProxy: !savedCookieData,
       proxyOwnIp: PROXY_OWN_IP,
       proxyPort: PROXY_PORT,
       amazonPage: AMAZON_PAGE,
