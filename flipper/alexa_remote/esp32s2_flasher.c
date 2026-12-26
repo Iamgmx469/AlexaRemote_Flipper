@@ -35,12 +35,9 @@ static bool slip_read_packet(FlashUart* uart, uint8_t* out, size_t capacity, siz
     bool escaped = false;
     size_t used = 0;
     uint8_t byte = 0;
-    uint32_t elapsed = 0;
-    while(elapsed < timeout_ms) {
-        if(!uart_read_byte(uart, &byte, 100)) {
-            elapsed += 100;
-            continue;
-        }
+    const uint32_t deadline = furi_get_tick() + furi_ms_to_ticks(timeout_ms);
+    while((int32_t)(furi_get_tick() - deadline) < 0) {
+        if(!uart_read_byte(uart, &byte, 100)) continue;
         if(byte == SLIP_END) {
             if(started && used) {
                 *out_len = used;
