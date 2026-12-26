@@ -169,12 +169,17 @@ static void input_callback(InputEvent* event, void* context) {
             } else {
                 snprintf(app->status, sizeof(app->status), "Connecting to ESP32...");
                 view_port_update(app->view_port);
+                /* The ROM flasher owns UART RX while it runs. */
+                furi_hal_serial_async_rx_stop(app_serial_handle);
                 bool ok = alexa_esp32s2_flash(
                     app->storage,
                     APP_ASSETS_PATH("esp32-s2-factory.bin"),
                     flash_progress,
                     app,
                     app_serial_handle);
+                furi_stream_buffer_reset(app->rx_stream);
+                app->rx_length = 0;
+                furi_hal_serial_async_rx_start(app_serial_handle, uart_rx_callback, app, false);
                 app->flash_confirm = false;
                 snprintf(app->status, sizeof(app->status), "%s", ok ? "Flash complete - rebooting" : "Flash failed - check wiring");
             }
