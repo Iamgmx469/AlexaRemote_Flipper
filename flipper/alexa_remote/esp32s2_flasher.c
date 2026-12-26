@@ -186,8 +186,9 @@ bool alexa_esp32s2_flash(
         if((size_t)sync_data_length + 8 > sync_length || !command_ok(response, sync_data_length)) goto stop_uart;
     }
 
-    uint32_t erase_size = (image_size + 4095U) & ~4095U;
     uint32_t blocks = (image_size + FLASH_BLOCK - 1U) / FLASH_BLOCK;
+    /* ROM FLASH_BEGIN reserves one complete block for every DATA packet. */
+    uint32_t erase_size = blocks * FLASH_BLOCK;
     put_u32(payload, erase_size);
     put_u32(payload + 4, blocks);
     put_u32(payload + 8, FLASH_BLOCK);
