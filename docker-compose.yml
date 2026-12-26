@@ -1,0 +1,17 @@
+services:
+  alexa-remote-bridge:
+    build:
+      context: ./bridge
+    restart: unless-stopped
+    env_file:
+      - ./bridge/.env
+    environment:
+      PORT: "8080"
+      ALEXA_AUTH_FILE: /data/alexa-cookie-data.json
+    ports:
+      - "8080:8080"
+      - "3456:3456"
+    volumes:
+      - alexa_auth:/data
+volumes:
+  alexa_auth:
