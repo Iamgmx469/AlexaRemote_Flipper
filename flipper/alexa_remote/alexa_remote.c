@@ -3,16 +3,16 @@
 #include <gui/view_port.h>
 #include <input/input.h>
 #include <furi_hal.h>
+#include <furi_hal_serial.h>
 #include <stdio.h>
 #include <string.h>
 
 #define UART_BAUD 115200
-#define UART_RX_PIN 14
-#define UART_TX_PIN 13
 
 typedef struct {
     uint8_t selected;
     bool exit;
+    FuriHalSerialHandle* serial;
     char status[48];
 } AlexaRemoteApp;
 
@@ -90,7 +90,9 @@ int32_t alexa_remote_app(void* p) {
     memset(app, 0, sizeof(AlexaRemoteApp));
     snprintf(app->status, sizeof(app->status), "Connect ESP32 UART");
 
-    furi_hal_uart_init(FuriHalUartIdUSART1, UART_BAUD);
+    app_serial_handle = furi_hal_serial_control_acquire(FuriHalSerialIdUsart);
+    furi_check(app_serial_handle);
+    furi_hal_serial_init(app_serial_handle, UART_BAUD);
     ViewPort* view_port = view_port_alloc();
     view_port_draw_callback_set(view_port, draw_callback, app);
     view_port_input_callback_set(view_port, input_callback, app);
@@ -105,7 +107,9 @@ int32_t alexa_remote_app(void* p) {
     gui_remove_view_port(gui, view_port);
     furi_record_close(RECORD_GUI);
     view_port_free(view_port);
-    furi_hal_uart_deinit(FuriHalUartIdUSART1);
+    furi_hal_serial_deinit(app_serial_handle);
+    furi_hal_serial_control_release(app_serial_handle);
+    app_serial_handle = NULL;
     free(app);
     return 0;
 }
