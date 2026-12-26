@@ -78,8 +78,10 @@ static void input_callback(InputEvent* event, void* context) {
     if(event->key == InputKeyBack) {
         app->exit = true;
     } else if(event->key == InputKeyUp) {
+        app->flash_confirm = false;
         app->selected = (app->selected + MENU_COUNT - 1) % MENU_COUNT;
     } else if(event->key == InputKeyDown) {
+        app->flash_confirm = false;
         app->selected = (app->selected + 1) % MENU_COUNT;
     } else if(event->key == InputKeyOk) {
         const char* command = NULL;
