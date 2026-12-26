@@ -82,7 +82,7 @@ static void uart_poll(AlexaRemoteApp* app) {
     uint8_t bytes[32];
     size_t count = furi_stream_buffer_receive(app->rx_stream, bytes, sizeof(bytes), 0);
     for(size_t i = 0; i < count; i++) {
-        if(bytes[i] == '\\n') {
+        if(bytes[i] == '\n') {
             if(app->rx_length) process_uart_line(app);
         } else if(bytes[i] != '\\r') {
             if(app->rx_length < sizeof(app->rx_line) - 1) app->rx_line[app->rx_length++] = (char)bytes[i];
