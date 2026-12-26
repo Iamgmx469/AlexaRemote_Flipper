@@ -46,8 +46,25 @@ bool ensureWifi() {
   if (WiFi.status() == WL_CONNECTED) return true;
   WiFi.mode(WIFI_STA);
   WiFiManager wm;
-  wm.setConfigPortalTimeout(180);
+  wm.setConfigPortalTimeout(300);
+  WiFiManagerParameter bridgeField("bridge", "HTTPS bridge URL", bridgeUrl.c_str(), 180);
+  WiFiManagerParameter keyField("bridgekey", "Bridge API key", apiKey.c_str(), 160);
+  wm.addParameter(&bridgeField);
+  wm.addParameter(&keyField);
   bool connected = wm.autoConnect("AlexaRemote-Setup");
+  if (connected && WiFi.status() == WL_CONNECTED) {
+    String enteredUrl = bridgeField.getValue();
+    String enteredKey = keyField.getValue();
+    if (enteredUrl.startsWith("https://") && enteredKey.length() >= 24) {
+      bridgeUrl = enteredUrl;
+      while (bridgeUrl.endsWith("/")) bridgeUrl.remove(bridgeUrl.length()-1);
+      apiKey = enteredKey;
+      prefs.begin("alexa-remote", false);
+      prefs.putString("bridge", bridgeUrl);
+      prefs.putString("key", apiKey);
+      prefs.end();
+    }
+  }
   return connected && WiFi.status() == WL_CONNECTED;
 }
 bool postJson(const char *path, JsonDocument &payload, JsonDocument &response) {
