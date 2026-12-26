@@ -19,8 +19,10 @@ typedef struct {
 static void flash_uart_rx(FuriHalSerialHandle* handle, FuriHalSerialRxEvent event, void* context) {
     FlashUart* uart = context;
     if(event & FuriHalSerialRxEventData) {
-        uint8_t byte = furi_hal_serial_async_rx(handle);
-        furi_stream_buffer_send(uart->rx, &byte, 1, 0);
+        while(furi_hal_serial_async_rx_available(handle)) {
+            uint8_t byte = furi_hal_serial_async_rx(handle);
+            furi_stream_buffer_send(uart->rx, &byte, 1, 0);
+        }
     }
 }
 
