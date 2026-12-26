@@ -174,7 +174,8 @@ bool alexa_esp32s2_flash(
     put_u32(payload + 4, blocks);
     put_u32(payload + 8, FLASH_BLOCK);
     put_u32(payload + 12, 0);
-    if(!esp_command(serial, &uart, ESP_FLASH_BEGIN, payload, 16, 0, response, sizeof(response), &response_size, 60000) ||
+    put_u32(payload + 16, 0); /* no flash encryption */
+    if(!esp_command(serial, &uart, ESP_FLASH_BEGIN, payload, 20, 0, response, sizeof(response), &response_size, 60000) ||
        !command_ok(response, response_size)) goto stop_uart;
 
     uint32_t written = 0;
