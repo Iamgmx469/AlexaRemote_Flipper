@@ -23,14 +23,32 @@ jobs:
           python-version: "3.12"
       - name: Install build tools
         run: |
-          pip install platformio ufbt
+          pip install platformio ufbt esptool
       - name: Build ESP32-S2 firmware
         run: pio run -d esp32/alexa_remote
-      - name: Bundle ESP32 firmware into Flipper app assets
+      - name: Assemble complete ESP32-S2 factory image
+        shell: bash
+        run: |
+          BUILD="esp32/alexa_remote/.pio/build/esp32-s2"
+          BOOT_APP0="$(find "$HOME/.platformio" -name boot_app0.bin -print -quit)"
+          test -n "$BOOT_APP0"
+          test -s "$BUILD/bootloader.bin"
+          test -s "$BUILD/partitions.bin"
+          test -s "$BUILD/firmware.bin"
+          python -m esptool --chip esp32s2 merge_bin \
+            --flash_mode dio --flash_size 4MB \
+            -o "$BUILD/alexa-remote.factory.bin" \
+            0x1000 "$BUILD/bootloader.bin" \
+            0x8000 "$BUILD/partitions.bin" \
+            0xe000 "$BOOT_APP0" \
+            0x10000 "$BUILD/firmware.bin"
+          test -s "$BUILD/alexa-remote.factory.bin"
+          sha256sum "$BUILD/alexa-remote.factory.bin"
+      - name: Bundle complete factory image into Flipper app assets
         run: |
           mkdir -p flipper/alexa_remote/assets
-          cp esp32/alexa_remote/.pio/build/esp32-s2/firmware.bin flipper/alexa_remote/assets/esp32-s2-firmware.bin
-          sha256sum flipper/alexa_remote/assets/esp32-s2-firmware.bin
+          cp esp32/alexa_remote/.pio/build/esp32-s2/alexa-remote.factory.bin flipper/alexa_remote/assets/esp32-s2-factory.bin
+          sha256sum flipper/alexa_remote/assets/esp32-s2-factory.bin
       - name: Build Flipper FAP with bundled firmware
         working-directory: flipper/alexa_remote
         run: ufbt
@@ -40,5 +58,5 @@ jobs:
           path: flipper/alexa_remote/dist/*.fap
       - uses: actions/upload-artifact@v4
         with:
-          name: alexa-remote-esp32-s2-standalone
-          path: esp32/alexa_remote/.pio/build/esp32-s2/firmware.bin
+          name: alexa-remote-esp32-s2-factory-image
+          path: esp32/alexa_remote/.pio/build/esp32-s2/alexa-remote.factory.bin
