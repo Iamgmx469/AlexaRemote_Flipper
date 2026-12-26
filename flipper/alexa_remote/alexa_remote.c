@@ -51,25 +51,25 @@ static void uart_rx_callback(FuriHalSerialHandle* handle, FuriHalSerialRxEvent e
 }
 
 static void process_uart_line(AlexaRemoteApp* app) {
-    app->rx_line[app->rx_length] = '\\0';
+    app->rx_line[app->rx_length] = '\0';
     app->awaiting_reply = false;
-    if(strstr(app->rx_line, "\\\"event\\\":\\\"ready\\\"")) {
+    if(strstr(app->rx_line, "\"event\":\"ready\"")) {
         snprintf(app->status, sizeof(app->status), "ESP32 ready");
-    } else if(strstr(app->rx_line, "\\\"error\\\"")) {
-        const char* error = strstr(app->rx_line, "\\\"error\\\":\\\"");
+    } else if(strstr(app->rx_line, "\"error\"")) {
+        const char* error = strstr(app->rx_line, "\"error\":\"");
         if(error) {
             error += 9;
             snprintf(app->status, sizeof(app->status), "Error: %.34s", error);
         } else {
             snprintf(app->status, sizeof(app->status), "ESP32 reported an error");
         }
-    } else if(strstr(app->rx_line, "\\\"authenticated\\\":true")) {
+    } else if(strstr(app->rx_line, "\"authenticated\":true")) {
         snprintf(app->status, sizeof(app->status), "Amazon connected");
-    } else if(strstr(app->rx_line, "\\\"wifi\\\":true")) {
+    } else if(strstr(app->rx_line, "\"wifi\":true")) {
         snprintf(app->status, sizeof(app->status), "Wi-Fi connected");
-    } else if(strstr(app->rx_line, "\\\"state\\\":\\\"not_authenticated\\\"")) {
+    } else if(strstr(app->rx_line, "\"state\":\"not_authenticated\"")) {
         snprintf(app->status, sizeof(app->status), "Amazon sign-in needed");
-    } else if(strstr(app->rx_line, "\\\"ok\\\":true")) {
+    } else if(strstr(app->rx_line, "\"ok\":true")) {
         snprintf(app->status, sizeof(app->status), "Bridge command accepted");
     } else {
         snprintf(app->status, sizeof(app->status), "ESP32 replied");
@@ -84,7 +84,7 @@ static void uart_poll(AlexaRemoteApp* app) {
     for(size_t i = 0; i < count; i++) {
         if(bytes[i] == '\n') {
             if(app->rx_length) process_uart_line(app);
-        } else if(bytes[i] != '\\r') {
+        } else if(bytes[i] != '\r') {
             if(app->rx_length < sizeof(app->rx_line) - 1) app->rx_line[app->rx_length++] = (char)bytes[i];
             else app->rx_length = 0;
         }
@@ -155,10 +155,8 @@ static void input_callback(InputEvent* event, void* context) {
         case 5: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"previous\"}"; break;
         case 6: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"announce\",\"text\":\"Alexa Remote is connected\"}"; break;
         case 7:
-            command = "{\\\"cmd\\\":\\\"PING\\\"}";
-            uart_send(command);
-            command = "{\\\"cmd\\\":\\\"AUTH_STATUS\\\"}";
-            uart_send(command);
+            uart_send("{\"cmd\":\"PING\"}");
+            uart_send("{\"cmd\":\"AUTH_STATUS\"}");
             app->awaiting_reply = true;
             app->reply_deadline = furi_get_tick() + 5000;
             snprintf(app->status, sizeof(app->status), "Checking Wi-Fi and Amazon...");
@@ -183,7 +181,8 @@ static void input_callback(InputEvent* event, void* context) {
         }
         if(command) {
             uart_send(command);
-            app->awaiting_reply = true;\n            app->reply_deadline = furi_get_tick() + 5000;\n            snprintf(app->status, sizeof(app->status), "Waiting for ESP32 reply...");
+            app->awaiting_reply = true;
+            app->reply_deadline = furi_get_tick() + 5000;\n            snprintf(app->status, sizeof(app->status), "Waiting for ESP32 reply...");
         }
     }
 }
@@ -197,7 +196,8 @@ int32_t alexa_remote_app(void* p) {
 
     app_serial_handle = furi_hal_serial_control_acquire(FuriHalSerialIdUsart);
     furi_check(app_serial_handle);
-    furi_hal_serial_init(app_serial_handle, UART_BAUD);\n    app->rx_stream = furi_stream_buffer_alloc(256, 1);\n    furi_hal_serial_async_rx_start(app_serial_handle, uart_rx_callback, app, false);
+    furi_hal_serial_init(app_serial_handle, UART_BAUD);
+    app->rx_stream = furi_stream_buffer_alloc(256, 1);\n    furi_hal_serial_async_rx_start(app_serial_handle, uart_rx_callback, app, false);
     app->storage = furi_record_open(RECORD_STORAGE);
     app->view_port = view_port_alloc();
     view_port_draw_callback_set(app->view_port, draw_callback, app);
@@ -206,6 +206,7 @@ int32_t alexa_remote_app(void* p) {
     gui_add_view_port(gui, app->view_port, GuiLayerFullscreen);
 
     while(!app->exit) {
+        uart_poll(app);
         view_port_update(app->view_port);
         furi_delay_ms(20);
     }
@@ -214,7 +215,8 @@ int32_t alexa_remote_app(void* p) {
     furi_record_close(RECORD_GUI);
     view_port_free(app->view_port);
     furi_record_close(RECORD_STORAGE);
-    furi_hal_serial_async_rx_stop(app_serial_handle);\n    furi_stream_buffer_free(app->rx_stream);\n    furi_hal_serial_deinit(app_serial_handle);
+    furi_hal_serial_async_rx_stop(app_serial_handle);
+    furi_stream_buffer_free(app->rx_stream);\n    furi_hal_serial_deinit(app_serial_handle);
     furi_hal_serial_control_release(app_serial_handle);
     app_serial_handle = NULL;
     free(app);
