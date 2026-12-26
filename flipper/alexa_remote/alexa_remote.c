@@ -183,7 +183,8 @@ static void input_callback(InputEvent* event, void* context) {
         if(command) {
             uart_send(command);
             app->awaiting_reply = true;
-            app->reply_deadline = furi_get_tick() + 5000;\n            snprintf(app->status, sizeof(app->status), "Waiting for ESP32 reply...");
+            app->reply_deadline = furi_get_tick() + 5000;
+            snprintf(app->status, sizeof(app->status), "Waiting for ESP32 reply...");
         }
     }
 }
