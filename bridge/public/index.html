@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alexa Remote Bridge</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#10151d;color:#edf2f7}body{max-width:680px;margin:36px auto;padding:0 18px}h1{font-size:1.6rem}section{background:#1b2430;border:1px solid #344153;border-radius:14px;padding:18px;margin:16px 0}label{display:block;margin:12px 0 5px;color:#b8c4d4}input,button{font:inherit;padding:11px;border-radius:8px;border:1px solid #536277;background:#101720;color:#fff;width:100%;box-sizing:border-box}button{background:#2563eb;border:0;font-weight:650;margin-top:12px;cursor:pointer}button:disabled{opacity:.5}a{color:#93c5fd;overflow-wrap:anywhere}.muted{color:#aab6c5;font-size:.9rem}.status{white-space:pre-wrap;overflow-wrap:anywhere}.hidden{display:none}
+</style></head><body>
+<h1>Alexa Remote</h1><p class="muted">Private bridge control panel. Your Amazon sign-in stays between you and Amazon; never paste Amazon cookies or passwords here.</p>
+<section><h2>Bridge access</h2><label for="key">Bridge API key</label><input id="key" type="password" autocomplete="off" placeholder="Paste your bridge API key"><button id="save">Connect to bridge</button><p id="bridgeStatus" class="status muted">Enter your API key to check bridge status.</p></section>
+<section><h2>Amazon account</h2><button id="login" disabled>Start Amazon sign-in</button><p id="authStatus" class="status muted">Not checked.</p><p id="loginLink"></p></section>
+<section><h2>Echo speakers</h2><button id="devices" disabled>Find Echo speakers</button><ul id="deviceList"></ul></section>
+<script>
+const $=id=>document.getElementById(id);let key=sessionStorage.getItem("bridgeKey")||"";
+$("key").value=key;
+async function api(path,method="GET",body){const r=await fetch(path,{method,headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});let j={};try{j=await r.json()}catch{}if(!r.ok)throw new Error(j.error||"HTTP "+r.status);return j}
+function setAuth(j){$("authStatus").textContent="State: "+(j.state||"unknown")+(j.error?"\n"+j.error:"");$("loginLink").innerHTML=j.loginUrl?'<a target="_blank" rel="noopener noreferrer" href="'+j.loginUrl+'">Open Amazon secure sign-in</a>':"";}
+$("save").onclick=async()=>{key=$("key").value.trim();sessionStorage.setItem("bridgeKey",key);try{const h=await api("/health");$("bridgeStatus").textContent="Bridge online. Amazon authenticated: "+h.authenticated;$("login").disabled=false;$("devices").disabled=false;const a=await api("/api/auth/status");setAuth(a)}catch(e){$("bridgeStatus").textContent="Connection failed: "+e.message}};
+$("login").onclick=async()=>{try{const j=await api("/api/auth/start","POST",{});$("authStatus").textContent="Sign-in starting…";poll()}catch(e){$("authStatus").textContent="Could not start sign-in: "+e.message}};
+async function poll(){try{const j=await api("/api/auth/status");setAuth(j);if(j.authenticated)return;}catch(e){$("authStatus").textContent=e.message}setTimeout(poll,3000)}
+$("devices").onclick=async()=>{try{const j=await api("/api/devices");$("deviceList").replaceChildren(...(j.devices||[]).map(d=>{const li=document.createElement("li");li.textContent=d.name+" ("+d.family+")";return li;}));}catch(e){$("deviceList").textContent=e.message}};
+if(key)$("save").click();
+</script></body></html>
