@@ -2,6 +2,7 @@
 #include <furi.h>
 #include <storage/storage.h>
 #include <gui/canvas.h>
+#include <furi_hal_serial.h>
 
 typedef void (*AlexaFlashProgress)(uint32_t written, uint32_t total, void* context);
 
