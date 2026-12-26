@@ -96,7 +96,7 @@ static void input_callback(InputEvent* event, void* context) {
         case 7:
             if(!app->flash_confirm) {
                 app->flash_confirm = true;
-                snprintf(app->status, sizeof(app->status), "BOOT+RESET, then OK");
+                snprintf(app->status, sizeof(app->status), "Hold BOOT, tap RESET, then OK");
             } else {
                 snprintf(app->status, sizeof(app->status), "Connecting to ESP32...");
                 view_port_update(app->view_port);
@@ -107,7 +107,7 @@ static void input_callback(InputEvent* event, void* context) {
                     app,
                     app_serial_handle);
                 app->flash_confirm = false;
-                snprintf(app->status, sizeof(app->status), "%s", ok ? "Flash complete - reset ESP32" : "Flash failed - check wiring");
+                snprintf(app->status, sizeof(app->status), "%s", ok ? "Flash complete - rebooting" : "Flash failed - check wiring");
             }
             break;
         }
