@@ -24,6 +24,10 @@ typedef struct {
     bool awaiting_reply;
     uint32_t reply_deadline;
     bool flash_confirm;
+    bool editing_announcement;
+    char announcement[73];
+    uint8_t announcement_length;
+    uint8_t announcement_char;
 } AlexaRemoteApp;
 
 static const char* menu_items[] = {
@@ -40,6 +44,7 @@ static const char* menu_items[] = {
 #define MENU_COUNT (sizeof(menu_items) / sizeof(menu_items[0]))
 
 static FuriHalSerialHandle* app_serial_handle = NULL;
+static const char announcement_chars[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,!?-";
 
 static void uart_rx_callback(FuriHalSerialHandle* handle, FuriHalSerialRxEvent event, void* context) {
     AlexaRemoteApp* app = context;
@@ -107,6 +112,21 @@ static void uart_send(const char* json) {
 static void draw_callback(Canvas* canvas, void* context) {
     AlexaRemoteApp* app = context;
     canvas_clear(canvas);
+    if(app->editing_announcement) {
+        canvas_set_font(canvas, FontPrimary);
+        canvas_draw_str(canvas, 3, 12, "Alexa announcement");
+        canvas_set_font(canvas, FontSecondary);
+        canvas_draw_str(canvas, 3, 25, app->announcement);
+        char selected[2] = {announcement_chars[app->announcement_char], '\0'};
+        canvas_draw_str(canvas, 3, 43, "UP/DOWN: character");
+        canvas_draw_str(canvas, 3, 53, "OK: add  LEFT: erase");
+        canvas_draw_str(canvas, 3, 63, "Hold OK: send / Back: exit");
+        canvas_draw_box(canvas, 112, 29, 10, 13);
+        canvas_set_color(canvas, ColorWhite);
+        canvas_draw_str(canvas, 114, 39, selected);
+        canvas_set_color(canvas, ColorBlack);
+        return;
+    }
     canvas_set_font(canvas, FontPrimary);
     canvas_draw_str(canvas, 3, 10, "Alexa Remote");
     canvas_set_font(canvas, FontSecondary);
@@ -137,6 +157,46 @@ static void flash_progress(uint32_t written, uint32_t total, void* context) {
 static void input_callback(InputEvent* event, void* context) {
     AlexaRemoteApp* app = context;
     if(event->type != InputTypeShort && event->type != InputTypeLong) return;
+
+    if(app->editing_announcement) {
+        const uint8_t char_count = sizeof(announcement_chars) - 1;
+        if(event->key == InputKeyBack) {
+            app->editing_announcement = false;
+        } else if(event->key == InputKeyUp) {
+            app->announcement_char = (app->announcement_char + char_count - 1) % char_count;
+        } else if(event->key == InputKeyDown) {
+            app->announcement_char = (app->announcement_char + 1) % char_count;
+        } else if(event->key == InputKeyLeft) {
+            if(app->announcement_length) app->announcement[--app->announcement_length] = '\0';
+        } else if(event->key == InputKeyRight) {
+            if(app->announcement_length < sizeof(app->announcement) - 1) {
+                app->announcement[app->announcement_length++] = ' ';
+                app->announcement[app->announcement_length] = '\0';
+            }
+        } else if(event->key == InputKeyOk && event->type == InputTypeShort) {
+            if(app->announcement_length < sizeof(app->announcement) - 1) {
+                app->announcement[app->announcement_length++] = announcement_chars[app->announcement_char];
+                app->announcement[app->announcement_length] = '\0';
+            }
+        } else if(event->key == InputKeyOk && event->type == InputTypeLong) {
+            if(app->announcement_length) {
+                char command[192];
+                snprintf(command, sizeof(command),
+                    "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"announce\",\"text\":\"%s\"}",
+                    app->announcement);
+                uart_send(command);
+                app->awaiting_reply = true;
+                app->reply_deadline = furi_get_tick() + 5000;
+                snprintf(app->status, sizeof(app->status), "Sending announcement...");
+            } else {
+                snprintf(app->status, sizeof(app->status), "Enter announcement text");
+            }
+            app->editing_announcement = false;
+        }
+        view_port_update(app->view_port);
+        return;
+    }
+
     if(event->key == InputKeyBack) {
         app->exit = true;
     } else if(event->key == InputKeyUp) {
@@ -154,7 +214,12 @@ static void input_callback(InputEvent* event, void* context) {
         case 3: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"play\"}"; break;
         case 4: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"next\"}"; break;
         case 5: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"previous\"}"; break;
-        case 6: command = "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"announce\",\"text\":\"Alexa Remote is connected\"}"; break;
+        case 6:
+            memset(app->announcement, 0, sizeof(app->announcement));
+            app->announcement_length = 0;
+            app->announcement_char = 1;
+            app->editing_announcement = true;
+            break;
         case 7:
             uart_send("{\"cmd\":\"PING\"}");
             uart_send("{\"cmd\":\"AUTH_STATUS\"}");
@@ -169,7 +234,6 @@ static void input_callback(InputEvent* event, void* context) {
             } else {
                 snprintf(app->status, sizeof(app->status), "Connecting to ESP32...");
                 view_port_update(app->view_port);
-                /* The ROM flasher owns UART RX while it runs. */
                 furi_hal_serial_async_rx_stop(app_serial_handle);
                 bool ok = alexa_esp32s2_flash(
                     app->storage,
