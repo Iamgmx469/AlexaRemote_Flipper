@@ -25,6 +25,7 @@ typedef struct {
     uint32_t reply_deadline;
     bool flash_confirm;
     bool editing_announcement;
+    bool text_command_mode;
     char announcement[73];
     uint8_t announcement_length;
     uint8_t announcement_char;
@@ -39,6 +40,7 @@ static const char* menu_items[] = {
     "Next track",
     "Previous track",
     "Custom announcement",
+    "Ask Alexa (text)",
     "Connection status",
     "Install ESP32 firmware"
 };
@@ -115,7 +117,7 @@ static void draw_callback(Canvas* canvas, void* context) {
     canvas_clear(canvas);
     if(app->editing_announcement) {
         canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str(canvas, 3, 12, "Alexa announcement");
+        canvas_draw_str(canvas, 3, 12, app->text_command_mode ? "Ask Alexa (text)" : "Alexa announcement");
         canvas_set_font(canvas, FontSecondary);
         canvas_draw_str(canvas, 3, 25, app->announcement);
         char selected[2] = {announcement_chars[app->announcement_char], '\0'};
@@ -183,7 +185,8 @@ static void input_callback(InputEvent* event, void* context) {
             if(app->announcement_length) {
                 char command[192];
                 snprintf(command, sizeof(command),
-                    "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"announce\",\"text\":\"%s\"}",
+                    "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"%s\",\"text\":\"%s\"}",
+                    app->text_command_mode ? "text_command" : "announce",
                     app->announcement);
                 uart_send(command);
                 app->awaiting_reply = true;
@@ -220,16 +223,24 @@ static void input_callback(InputEvent* event, void* context) {
             memset(app->announcement, 0, sizeof(app->announcement));
             app->announcement_length = 0;
             app->announcement_char = 1;
+            app->text_command_mode = false;
             app->editing_announcement = true;
             break;
         case 8:
+            memset(app->announcement, 0, sizeof(app->announcement));
+            app->announcement_length = 0;
+            app->announcement_char = 1;
+            app->text_command_mode = true;
+            app->editing_announcement = true;
+            break;
+        case 9:
             uart_send("{\"cmd\":\"PING\"}");
             uart_send("{\"cmd\":\"AUTH_STATUS\"}");
             app->awaiting_reply = true;
             app->reply_deadline = furi_get_tick() + 5000;
             snprintf(app->status, sizeof(app->status), "Checking Wi-Fi and Amazon...");
             break;
-        case 9:
+        case 10:
             if(!app->flash_confirm) {
                 app->flash_confirm = true;
                 snprintf(app->status, sizeof(app->status), "Hold BOOT, tap RESET, then OK");
