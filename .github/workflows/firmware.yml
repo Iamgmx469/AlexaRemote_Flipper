@@ -35,6 +35,11 @@ jobs:
           test -s "$BUILD/bootloader.bin"
           test -s "$BUILD/partitions.bin"
           test -s "$BUILD/firmware.bin"
+          mkdir -p "$BUILD/individual"
+          cp "$BUILD/bootloader.bin" "$BUILD/individual/bootloader.bin"
+          cp "$BUILD/partitions.bin" "$BUILD/individual/partitions.bin"
+          cp "$BUILD/firmware.bin" "$BUILD/individual/firmware.bin"
+          cp "$BOOT_APP0" "$BUILD/individual/boot_app0.bin"
           python -m esptool --chip esp32s2 merge_bin \
             --flash_mode dio --flash_size 4MB \
             -o "$BUILD/alexa-remote.factory.bin" \
@@ -56,6 +61,10 @@ jobs:
         with:
           name: alexa-remote-flipper-fap
           path: flipper/alexa_remote/dist/*.fap
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alexa-remote-esp32-s2-individual-files
+          path: esp32/alexa_remote/.pio/build/esp32-s2/individual/*.bin
       - uses: actions/upload-artifact@v4
         with:
           name: alexa-remote-esp32-s2-factory-image
