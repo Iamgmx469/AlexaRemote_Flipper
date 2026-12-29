@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WiFiManager.h>
+#include <WiFiClient.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
@@ -39,7 +40,7 @@ bool ensureWifi() {
   WiFi.mode(WIFI_STA);
   WiFiManager wm;
   wm.setConfigPortalTimeout(300);
-  WiFiManagerParameter bridgeField("bridge", "HTTPS bridge URL", bridgeUrl.c_str(), 180);
+  WiFiManagerParameter bridgeField("bridge", "Bridge URL (phone IP)", bridgeUrl.c_str(), 180);
   WiFiManagerParameter keyField("bridgekey", "Bridge API key", apiKey.c_str(), 160);
   wm.addParameter(&bridgeField);
   wm.addParameter(&keyField);
@@ -51,7 +52,7 @@ bool ensureWifi() {
   if (connected && WiFi.status() == WL_CONNECTED) {
     String enteredUrl = bridgeField.getValue();
     String enteredKey = keyField.getValue();
-    if (enteredUrl.startsWith("https://") && enteredKey.length() >= 24) {
+    if ((enteredUrl.startsWith("https://") || enteredUrl.startsWith("http://")) && enteredKey.length() >= 24) {
       bridgeUrl = enteredUrl;
       while (bridgeUrl.endsWith("/")) bridgeUrl.remove(bridgeUrl.length()-1);
       apiKey = enteredKey;
@@ -62,16 +63,19 @@ bool ensureWifi() {
     }
   }
   return connected && WiFi.status() == WL_CONNECTED &&
-         bridgeUrl.startsWith("https://") && apiKey.length() >= 24;
+         (bridgeUrl.startsWith("https://") || bridgeUrl.startsWith("http://")) && apiKey.length() >= 24;
 }
 bool postJson(const char *path, JsonDocument &payload, JsonDocument &response) {
   if (!ensureWifi()) { sendError("wifi_not_connected"); return false; }
   if (bridgeUrl.isEmpty() || apiKey.isEmpty()) { sendError("bridge_not_configured"); return false; }
-  WiFiClientSecure client;
-  client.setCACert(ALEXA_REMOTE_ROOT_CA);
+  WiFiClient plainClient;
+  WiFiClientSecure secureClient;
   HTTPClient http;
   String url = bridgeUrl + path;
-  if (!http.begin(client, url)) { sendError("https_start_failed"); return false; }
+  const bool useTls = bridgeUrl.startsWith("https://");
+  if (useTls) secureClient.setCACert(ALEXA_REMOTE_ROOT_CA);
+  const bool started = useTls ? http.begin(secureClient, url) : http.begin(plainClient, url);
+  if (!started) { sendError("bridge_start_failed"); return false; }
   http.addHeader("Content-Type", "application/json");
   http.addHeader("Authorization", "Bearer " + apiKey);
   String body;
@@ -101,7 +105,7 @@ void handleCommand(const String &line) {
   if (!strcmp(command, "CONFIG")) {
     const char *url = incoming["bridge"] | "";
     const char *key = incoming["key"] | "";
-    if (strncmp(url, "https://", 8) || strlen(url) > 180 || strlen(key) < 24 || strlen(key) > 160) {
+    if ((strncmp(url, "https://", 8) && strncmp(url, "http://", 7)) || strlen(url) > 180 || strlen(key) < 24 || strlen(key) > 160) {
       sendError("invalid_bridge_config"); return;
     }
     bridgeUrl = url; while (bridgeUrl.endsWith("/")) bridgeUrl.remove(bridgeUrl.length()-1);
