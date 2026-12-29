@@ -1,0 +1,46 @@
+app = "alexa-remote-flipper-bridge"
+primary_region = "lhr"
+
+[build]
+  dockerfile = "bridge/Dockerfile"
+
+[env]
+  PORT = "8080"
+  ALEXA_AUTH_FILE = "/data/alexa-cookie-data.json"
+  AMAZON_PAGE = "amazon.co.uk"
+  PROXY_PORT = "3456"
+
+[mounts]
+  source = "alexa_auth"
+  destination = "/data"
+
+[[services]]
+  internal_port = 8080
+  protocol = "tcp"
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[services.ports]]
+    port = 80
+    handlers = ["http"]
+    force_https = true
+
+  [[services.ports]]
+    port = 443
+    handlers = ["tls", "http"]
+
+[[services]]
+  internal_port = 3456
+  protocol = "tcp"
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[services.ports]]
+    port = 3456
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory = "256mb"
