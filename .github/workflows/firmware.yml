@@ -5,6 +5,8 @@ on:
     paths:
       - "flipper/**"
       - "esp32/**"
+      - "bridge/**"
+      - "docker-compose.yml"
       - ".github/workflows/firmware.yml"
   pull_request:
     paths:
@@ -14,6 +16,21 @@ on:
   workflow_dispatch:
 
 jobs:
+  bridge-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bridge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19.0"
+      - name: Install bridge dependencies
+        run: npm install --omit=dev
+      - name: Test bridge API and sign-in flow
+        run: npm test
+
   build:
     runs-on: ubuntu-latest
     steps:
