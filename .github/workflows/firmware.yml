@@ -7,7 +7,6 @@ on:
       - "esp32/**"
       - "bridge/**"
       - "docker-compose.yml"
-      - "fly.toml"
       - "docs/DEPLOYMENT.md"
       - ".github/workflows/firmware.yml"
   pull_request:
@@ -32,23 +31,6 @@ jobs:
         run: npm install --omit=dev
       - name: Test bridge API and sign-in flow
         run: npm test
-      - name: Validate Fly deployment configuration
-        working-directory: .
-        run: |
-          python - <<'PY'
-          import tomllib
-          from pathlib import Path
-          config = tomllib.loads(Path("fly.toml").read_text())
-          assert config["env"]["PORT"] == "8080"
-          assert config["env"]["PROXY_PORT"] == "3456"
-          assert config["mounts"][0]["destination"] == "/data"
-          services = config["services"]
-          assert {service["internal_port"] for service in services} == {8080, 3456}
-          assert any(port["port"] == 443 for service in services for port in service["ports"])
-          assert any(port["port"] == 3456 for service in services for port in service["ports"])
-          print("Fly deployment configuration is valid.")
-          PY
-
   build:
     runs-on: ubuntu-latest
     steps:
