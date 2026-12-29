@@ -1,66 +1,45 @@
-# Bridge deployment
+# Run the Alexa bridge on your Android phone (free)
 
-This project needs a small always-on Node.js host. It cannot run the bridge only on the Flipper or ESP32: Amazon sign-in and Echo commands are handled by the Node service.
+The bridge runs locally on the Android phone used for Amazon sign-in. No cloud host, domain, subscription, payment card, or public server is required.
 
-## Recommended host: Fly.io
+## One-time Android setup
 
-A Fly.io deployment configuration is included at the repository root in `fly.toml`. It runs the existing bridge Dockerfile, keeps the Amazon session in a private 1 GB volume, serves the API over HTTPS, and exposes the Amazon login proxy on TCP port 3456.
+1. Install Termux from F-Droid (not the outdated Play Store build).
+2. Open Termux and run:
+   ```sh
+   pkg update -y && pkg upgrade -y
+   pkg install nodejs-lts git -y
+   git clone https://github.com/Iamgmx469/AlexaRemote_Flipper.git
+   cd AlexaRemote_Flipper/bridge
+   chmod +x start-android.sh
+   ./start-android.sh
+   ```
+3. Keep Termux running. The script installs dependencies, creates a private API key, and stores the Amazon session in Termux's private home directory.
+4. On the same phone, open http://127.0.0.1:8080. Enter the API key printed by the script and tap Connect to bridge.
+5. Tap Start Amazon sign-in and complete sign-in on Amazon. Wait for the panel to report authenticated.
 
-The configuration uses the London region (`lhr`) and a small 256 MB shared machine. Fly's current published base prices put this at approximately **US$4.34/month** before outbound traffic: US$2.19 compute, US$0.15 for a 1 GB volume, and US$2 for the dedicated IPv4 address required for the extra public TCP port. Fly currently includes US$5 monthly usage on its Free plan, but requires a payment card for that monthly allowance; usage beyond the allowance is billed. Check the live [Fly.io pricing page](https://fly.io/pricing/) before proceeding.
+The login proxy listens on 127.0.0.1:3456 on the phone. The Amazon sign-in page opens on that same phone and returns to the local proxy. Never share the API key or Amazon session file.
 
-### Deploy
+## Connect the ESP32-S2
 
-1. Create/sign in to a Fly.io account and install `flyctl` on a computer with a terminal.
-2. From the repository root, create the app using the name in `fly.toml`. If that name is unavailable, choose another unique app name and update `fly.toml`.
-3. Create the persistent session volume: `fly volumes create alexa_auth --region lhr --size 1`.
-4. Allocate a dedicated IPv4 address: `fly ips allocate-v4`. This is needed because the Amazon login proxy uses public TCP port 3456.
-5. Set the two private environment secrets, replacing the hostname with the app's actual `.fly.dev` hostname:
-   - `BRIDGE_API_KEY`: generate a random secret of at least 32 bytes (for example, `openssl rand -hex 32`).
-   - `PROXY_OWN_IP`: the app hostname only, with no scheme or path.
-6. Deploy with `fly deploy`.
-7. Open `https://<app-name>.fly.dev`, enter the API key, start Amazon sign-in, and complete the sign-in directly with Amazon. Then discover the Echo speaker.
+1. Keep the phone and ESP32 on the same Wi-Fi network. The S23 hotspot can be used.
+2. Find the phone's local Wi-Fi/hotspot IP address in Android settings.
+3. Open the ESP32 setup portal and enter:
+   - Bridge URL: http://PHONE_LOCAL_IP:8080 (replace with the phone's actual local IP).
+   - API key: the key printed in Termux.
+4. Save and reconnect. The Flipper reaches the bridge through the ESP32.
 
-The Fly configuration exposes HTTPS on 443 for the bridge panel/API and raw TCP 3456 for the Amazon sign-in proxy. The app's hostname is used for both. Do not paste Amazon passwords, cookies, or tokens into ChatGPT, GitHub, or this repository.
+HTTP is intended only for this private local Wi-Fi link. Do not forward ports 8080 or 3456 to the internet, and do not use this mode on public Wi-Fi.
 
-## Alternative: self-managed Docker host
+## Starting it later
 
-If using another provider, it must support Docker, a public DNS hostname, two reachable TCP ports (8080 and 3456), durable private storage mounted at `/data`, and TLS/HTTPS in front of port 8080. A platform that only exposes one HTTP port will not work without additional routing for the Amazon proxy port.
+Open Termux, return to AlexaRemote_Flipper/bridge, and run ./start-android.sh. The API key and Amazon session persist in Termux's private storage. Keep Termux open while using the remote and disable Android battery optimisation for Termux.
 
-1. Clone this repository onto the host.
-2. Copy `bridge/.env.example` to `bridge/.env`.
-3. Set `BRIDGE_API_KEY` to a long random secret (at least 32 random bytes).
-4. Set `PROXY_OWN_IP` to the exact public DNS hostname used for the Amazon proxy link, without a scheme or path.
-5. Keep `AMAZON_PAGE=amazon.co.uk` for a UK Amazon account.
-6. Put a TLS reverse proxy in front of port 8080 so the bridge panel and API are available at `https://<hostname>`. Keep port 3456 reachable for the Amazon login proxy.
-7. Start the service with `docker compose up -d --build`.
+## Troubleshooting
 
-The Compose template maps both required ports and stores the Amazon session in a named private volume. Do not publish that volume or include it in backups accessible to others.
+- If the Amazon callback does not return, confirm the bridge is running and reopen the sign-in link from the local panel.
+- If ESP32 cannot connect, verify both devices are on the same Wi-Fi and the bridge URL uses the phone's current local IP.
+- If the phone's local IP changes, update the bridge URL in the ESP32 setup portal.
+- Amazon's unofficial private interfaces may stop working if Amazon changes them.
 
-## First sign-in
-
-1. Open the bridge panel in a normal browser on a device that does not redirect Amazon login links into the Alexa app.
-2. Enter the bridge API key in the setup panel and connect.
-3. Start Amazon sign-in and follow the secure Amazon login link shown by the panel. Complete any verification directly with Amazon.
-4. Wait for the panel to show `authenticated`, then discover Echo speakers.
-
-The Amazon proxy URL must use the same hostname configured in `PROXY_OWN_IP`. Do not paste Amazon passwords, cookies, or tokens into ChatGPT, GitHub, or this repository.
-
-## Connect the Flipper / ESP32
-
-- The ESP32 captive portal asks for the bridge URL and API key as well as Wi-Fi details.
-- Enter the HTTPS bridge base URL, for example `https://<app-name>.fly.dev`.
-- The bridge API key is stored in ESP32 Preferences. Treat the ESP32 board as a secret-bearing device.
-- The Flipper app's Connection status screen should report Wi-Fi and Amazon status once the board is provisioned.
-
-## Before calling the system ready
-
-A successful GitHub Actions build is not a hardware test. Confirm all of the following on the real setup:
-
-- The ESP32-S2 ROM flasher completes successfully on the actual board.
-- The ESP32 joins Wi-Fi and reaches the HTTPS bridge.
-- Amazon sign-in completes and the session survives a bridge restart.
-- The bridge lists the intended Echo speaker.
-- Each supported command is tested against that speaker.
-- The Flipper receives and displays real ESP32 replies.
-
-No account, paid resource, or deployment is created by this repository change. Do not deploy to a paid provider or create billable resources without the owner's explicit approval.
+CI success does not prove real Amazon login or Echo control. Those still require a live test with the phone, ESP32-S2, Flipper, and Echo.
