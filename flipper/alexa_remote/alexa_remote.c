@@ -134,10 +134,12 @@ static void draw_callback(Canvas* canvas, void* context) {
     canvas_draw_str(canvas, 3, 10, "Alexa Remote");
     canvas_set_font(canvas, FontSecondary);
     canvas_draw_str(canvas, 3, 21, "ESP32-S2 Wi-Fi bridge");
-    uint8_t first = app->selected > 3 ? app->selected - 3 : 0;
-    for(uint8_t row = 0; row < 4 && first + row < MENU_COUNT; row++) {
+    // Keep a dedicated footer row for UART status so it never collides
+    // with the scrolling menu.
+    uint8_t first = app->selected > 2 ? app->selected - 2 : 0;
+    for(uint8_t row = 0; row < 3 && first + row < MENU_COUNT; row++) {
         uint8_t item = first + row;
-        uint8_t y = 32 + row * 9;
+        uint8_t y = 34 + row * 10;
         if(item == app->selected) {
             canvas_draw_box(canvas, 0, y - 8, 128, 9);
             canvas_set_color(canvas, ColorWhite);
