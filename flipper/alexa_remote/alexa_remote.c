@@ -42,6 +42,7 @@ static const char* menu_items[] = {
     "Custom announcement",
     "Ask Alexa (text)",
     "Connection status",
+    "Wi-Fi setup",
     "Install ESP32 firmware"
 };
 #define MENU_COUNT (sizeof(menu_items) / sizeof(menu_items[0]))
@@ -243,6 +244,12 @@ static void input_callback(InputEvent* event, void* context) {
             snprintf(app->status, sizeof(app->status), "Checking Wi-Fi and Amazon...");
             break;
         case 10:
+            uart_send("{\"cmd\":\"WIFI_SETUP\"}");
+            app->awaiting_reply = true;
+            app->reply_deadline = furi_get_tick() + 310000;
+            snprintf(app->status, sizeof(app->status), "ESP32 Wi-Fi portal starting");
+            break;
+        case 11:
             if(!app->flash_confirm) {
                 app->flash_confirm = true;
                 snprintf(app->status, sizeof(app->status), "Hold BOOT, tap RESET, then OK");
