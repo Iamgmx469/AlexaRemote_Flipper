@@ -102,6 +102,20 @@ void handleCommand(const String &line) {
     response["ok"] = true; response["wifi"] = WiFi.status() == WL_CONNECTED;
     response["ip"] = WiFi.localIP().toString(); sendReply(response); return;
   }
+  if (!strcmp(command, "WIFI_SETUP")) {
+    WiFi.disconnect(false, false);
+    WiFi.mode(WIFI_STA);
+    bridgeUrl = "";
+    apiKey = "";
+    bool connected = ensureWifi();
+    response["ok"] = connected;
+    response["wifi"] = WiFi.status() == WL_CONNECTED;
+    response["ip"] = WiFi.localIP().toString();
+    response["configured"] = !bridgeUrl.isEmpty() && apiKey.length() >= 24;
+    if (!connected) response["error"] = "wifi_setup_not_completed";
+    sendReply(response);
+    return;
+  }
   if (!strcmp(command, "CONFIG")) {
     const char *url = incoming["bridge"] | "";
     const char *key = incoming["key"] | "";
