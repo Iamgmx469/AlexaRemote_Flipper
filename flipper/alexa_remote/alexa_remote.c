@@ -128,7 +128,7 @@ static void draw_callback(Canvas* canvas, void* context) {
     canvas_clear(canvas);
     if(app->editing_announcement) {
         canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str(canvas, 2, 9, app->text_command_mode ? "Ask Alexa - QWERTY" : "Announcement - QWERTY");
+        canvas_draw_str(canvas, 2, 9, app->text_command_mode ? "Ask Alexa" : "Announcement");
         canvas_set_font(canvas, FontSecondary);
         char preview[25];
         snprintf(preview, sizeof(preview), "%.23s", app->announcement);
