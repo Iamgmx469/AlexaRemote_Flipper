@@ -187,7 +187,7 @@ bool alexa_esp32s2_flash(
 
     uint32_t blocks = (image_size + FLASH_BLOCK - 1U) / FLASH_BLOCK;
     /* ROM FLASH_BEGIN reserves one complete block for every DATA packet. */
-    uint32_t erase_size = blocks * FLASH_BLOCK;
+    uint32_t erase_size = (image_size + 0xFFFU) & ~0xFFFU;
     put_u32(payload, erase_size);
     put_u32(payload + 4, blocks);
     put_u32(payload + 8, FLASH_BLOCK);
