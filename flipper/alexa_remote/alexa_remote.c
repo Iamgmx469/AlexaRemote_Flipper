@@ -242,8 +242,6 @@ static void input_callback(InputEvent* event, void* context) {
         return;
     }
 
-    }
-
     if(event->key == InputKeyBack) {
         app->exit = true;
     } else if(event->key == InputKeyUp) {
