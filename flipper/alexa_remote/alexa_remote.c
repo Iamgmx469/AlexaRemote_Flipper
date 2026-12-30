@@ -291,7 +291,7 @@ static void input_callback(InputEvent* event, void* context) {
             uart_send("{\"cmd\":\"WIFI_SETUP\"}");
             app->awaiting_reply = true;
             app->reply_deadline = furi_get_tick() + 310000;
-            snprintf(app->status, sizeof(app->status), "ESP32 Wi-Fi portal starting");
+            snprintf(app->status, sizeof(app->status), "Join AlexaRemote-Setup");
             break;
         case 11:
             if(!app->flash_confirm) {
