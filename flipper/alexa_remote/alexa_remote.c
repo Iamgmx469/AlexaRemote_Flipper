@@ -226,7 +226,7 @@ static void input_callback(InputEvent* event, void* context) {
             if(app->announcement_length) {
                 char command[192];
                 snprintf(command, sizeof(command),
-                    "{\\"cmd\\":\\"COMMAND\\",\\"device\\":\\"default\\",\\"action\\":\\"%s\\",\\"text\\":\\"%s\\"}",
+                    "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"%s\",\"text\":\"%s\"}",
                     app->text_command_mode ? "text_command" : "announce",
                     app->announcement);
                 uart_send(command);
@@ -242,42 +242,6 @@ static void input_callback(InputEvent* event, void* context) {
         return;
     }
 
-    if(event->key == InputKeyBack) {
-            app->editing_announcement = false;
-        } else if(event->key == InputKeyUp) {
-            app->announcement_char = (app->announcement_char + char_count - 1) % char_count;
-        } else if(event->key == InputKeyDown) {
-            app->announcement_char = (app->announcement_char + 1) % char_count;
-        } else if(event->key == InputKeyLeft) {
-            if(app->announcement_length) app->announcement[--app->announcement_length] = '\0';
-        } else if(event->key == InputKeyRight) {
-            if(app->announcement_length < sizeof(app->announcement) - 1) {
-                app->announcement[app->announcement_length++] = ' ';
-                app->announcement[app->announcement_length] = '\0';
-            }
-        } else if(event->key == InputKeyOk && event->type == InputTypeShort) {
-            if(app->announcement_length < sizeof(app->announcement) - 1) {
-                app->announcement[app->announcement_length++] = announcement_chars[app->announcement_char];
-                app->announcement[app->announcement_length] = '\0';
-            }
-        } else if(event->key == InputKeyOk && event->type == InputTypeLong) {
-            if(app->announcement_length) {
-                char command[192];
-                snprintf(command, sizeof(command),
-                    "{\"cmd\":\"COMMAND\",\"device\":\"default\",\"action\":\"%s\",\"text\":\"%s\"}",
-                    app->text_command_mode ? "text_command" : "announce",
-                    app->announcement);
-                uart_send(command);
-                app->awaiting_reply = true;
-                app->reply_deadline = furi_get_tick() + 5000;
-                snprintf(app->status, sizeof(app->status), "Sending announcement...");
-            } else {
-                snprintf(app->status, sizeof(app->status), "Enter announcement text");
-            }
-            app->editing_announcement = false;
-        }
-        view_port_update(app->view_port);
-        return;
     }
 
     if(event->key == InputKeyBack) {
