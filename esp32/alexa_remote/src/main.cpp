@@ -23,6 +23,7 @@ static String apiKey;
 static String lineBuffer;
 static uint32_t lastWifiAttempt = 0;
 static int trackedVolume = 30;
+static bool forceWifiPortal = false;
 
 void sendReply(JsonDocument &doc) {
   serializeJson(doc, FlipperSerial);
@@ -46,9 +47,10 @@ bool ensureWifi() {
   wm.addParameter(&keyField);
   // If Wi-Fi is already saved but bridge credentials are missing, explicitly
   // open the portal; autoConnect() would otherwise return immediately.
-  bool connected = needsBridgeSetup && WiFi.status() == WL_CONNECTED
+  bool connected = forceWifiPortal || (needsBridgeSetup && WiFi.status() == WL_CONNECTED)
     ? wm.startConfigPortal("AlexaRemote-Setup")
     : wm.autoConnect("AlexaRemote-Setup");
+  forceWifiPortal = false;
   if (connected && WiFi.status() == WL_CONNECTED) {
     String enteredUrl = bridgeField.getValue();
     String enteredKey = keyField.getValue();
@@ -103,10 +105,8 @@ void handleCommand(const String &line) {
     response["ip"] = WiFi.localIP().toString(); sendReply(response); return;
   }
   if (!strcmp(command, "WIFI_SETUP")) {
-    WiFi.disconnect(false, false);
+    forceWifiPortal = true;
     WiFi.mode(WIFI_STA);
-    bridgeUrl = "";
-    apiKey = "";
     bool connected = ensureWifi();
     response["ok"] = connected;
     response["wifi"] = WiFi.status() == WL_CONNECTED;
