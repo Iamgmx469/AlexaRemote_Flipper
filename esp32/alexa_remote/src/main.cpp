@@ -37,7 +37,7 @@ void sendError(const char *message) {
 }
 bool ensureWifi() {
   const bool needsBridgeSetup = bridgeUrl.isEmpty() || apiKey.length() < 24;
-  if (WiFi.status() == WL_CONNECTED && !needsBridgeSetup) return true;
+  if (WiFi.status() == WL_CONNECTED && !needsBridgeSetup && !forceWifiPortal) return true;
   WiFi.mode(WIFI_STA);
   WiFiManager wm;
   wm.setConfigPortalTimeout(300);
