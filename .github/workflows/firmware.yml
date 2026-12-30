@@ -1,5 +1,8 @@
 name: Alexa Remote firmware builds
 
+permissions:
+  contents: write
+
 on:
   push:
     paths:
@@ -74,6 +77,15 @@ jobs:
       - name: Build Flipper FAP with bundled firmware
         working-directory: flipper/alexa_remote
         run: ufbt
+      - name: Publish versioned FAP release for FlipperManager
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: alexa-remote-build-${{ github.run_number }}
+          name: Alexa Remote · build ${{ github.run_number }}
+          make_latest: true
+          generate_release_notes: true
+          files: flipper/alexa_remote/dist/*.fap
       - uses: actions/upload-artifact@v4
         with:
           name: alexa-remote-flipper-fap
