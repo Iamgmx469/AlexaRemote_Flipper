@@ -29,6 +29,9 @@ typedef struct {
     char announcement[73];
     uint8_t announcement_length;
     uint8_t announcement_char;
+    uint8_t keyboard_row;
+    uint8_t keyboard_col;
+    bool keyboard_shift;
 } AlexaRemoteApp;
 
 static const char* menu_items[] = {
@@ -48,7 +51,14 @@ static const char* menu_items[] = {
 #define MENU_COUNT (sizeof(menu_items) / sizeof(menu_items[0]))
 
 static FuriHalSerialHandle* app_serial_handle = NULL;
-static const char announcement_chars[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,!?-";
+static const char* const qwerty_rows[] = {
+    "qwertyuiop",
+    "asdfghjkl ",
+    "zxcvbnm<  ",
+    "^   #   < "
+};
+#define QWERTY_ROWS 4
+#define QWERTY_COLS 10
 
 static void uart_rx_callback(FuriHalSerialHandle* handle, FuriHalSerialRxEvent event, void* context) {
     AlexaRemoteApp* app = context;
@@ -118,17 +128,33 @@ static void draw_callback(Canvas* canvas, void* context) {
     canvas_clear(canvas);
     if(app->editing_announcement) {
         canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str(canvas, 3, 12, app->text_command_mode ? "Ask Alexa (text)" : "Alexa announcement");
+        canvas_draw_str(canvas, 2, 9, app->text_command_mode ? "Ask Alexa - QWERTY" : "Announcement - QWERTY");
         canvas_set_font(canvas, FontSecondary);
-        canvas_draw_str(canvas, 3, 25, app->announcement);
-        char selected[2] = {announcement_chars[app->announcement_char], '\0'};
-        canvas_draw_str(canvas, 3, 43, "UP/DOWN: character");
-        canvas_draw_str(canvas, 3, 53, "OK: add  LEFT: erase");
-        canvas_draw_str(canvas, 3, 63, "Hold OK: send / Back: exit");
-        canvas_draw_box(canvas, 112, 29, 10, 13);
-        canvas_set_color(canvas, ColorWhite);
-        canvas_draw_str(canvas, 114, 39, selected);
-        canvas_set_color(canvas, ColorBlack);
+        char preview[25];
+        snprintf(preview, sizeof(preview), "%.23s", app->announcement);
+        canvas_draw_str(canvas, 2, 19, preview);
+        for(uint8_t row = 0; row < QWERTY_ROWS; row++) {
+            for(uint8_t col = 0; col < QWERTY_COLS; col++) {
+                char key = qwerty_rows[row][col];
+                if(key == ' ') continue;
+                uint8_t x = 2 + col * 12;
+                uint8_t y = 23 + row * 9;
+                if(row == app->keyboard_row && col == app->keyboard_col) {
+                    canvas_draw_box(canvas, x, y - 7, 11, 9);
+                    canvas_set_color(canvas, ColorWhite);
+                } else {
+                    canvas_set_color(canvas, ColorBlack);
+                }
+                char label[2] = {key, '\0'};
+                if(key == '#') label[0] = '_';
+                if(key == '<') label[0] = '<';
+                if(key == '^') label[0] = app->keyboard_shift ? 'A' : 'a';
+                if(key >= 'a' && key <= 'z' && app->keyboard_shift) label[0] = key - ('a' - 'A');
+                canvas_draw_str(canvas, x + 3, y, label);
+                canvas_set_color(canvas, ColorBlack);
+            }
+        }
+        canvas_draw_str(canvas, 2, 63, "OK:type  Hold:send  Back:exit");
         return;
     }
     canvas_set_font(canvas, FontPrimary);
@@ -165,8 +191,58 @@ static void input_callback(InputEvent* event, void* context) {
     if(event->type != InputTypeShort && event->type != InputTypeLong) return;
 
     if(app->editing_announcement) {
-        const uint8_t char_count = sizeof(announcement_chars) - 1;
         if(event->key == InputKeyBack) {
+            app->editing_announcement = false;
+        } else if(event->key == InputKeyUp) {
+            if(app->keyboard_row) app->keyboard_row--;
+            while(app->keyboard_col < QWERTY_COLS && qwerty_rows[app->keyboard_row][app->keyboard_col] == ' ') app->keyboard_col++;
+            if(app->keyboard_col >= QWERTY_COLS) app->keyboard_col = 0;
+        } else if(event->key == InputKeyDown) {
+            if(app->keyboard_row + 1 < QWERTY_ROWS) app->keyboard_row++;
+            while(app->keyboard_col < QWERTY_COLS && qwerty_rows[app->keyboard_row][app->keyboard_col] == ' ') app->keyboard_col++;
+            if(app->keyboard_col >= QWERTY_COLS) app->keyboard_col = 0;
+        } else if(event->key == InputKeyLeft || event->key == InputKeyRight) {
+            int8_t step = event->key == InputKeyLeft ? -1 : 1;
+            for(uint8_t tries = 0; tries < QWERTY_COLS; tries++) {
+                app->keyboard_col = (app->keyboard_col + QWERTY_COLS + step) % QWERTY_COLS;
+                if(qwerty_rows[app->keyboard_row][app->keyboard_col] != ' ') break;
+            }
+        } else if(event->key == InputKeyOk && event->type == InputTypeShort) {
+            char key = qwerty_rows[app->keyboard_row][app->keyboard_col];
+            if(key == '^') {
+                app->keyboard_shift = !app->keyboard_shift;
+            } else if(key == '<') {
+                if(app->announcement_length) app->announcement[--app->announcement_length] = '\0';
+            } else if(key == '#') {
+                if(app->announcement_length < sizeof(app->announcement) - 1) {
+                    app->announcement[app->announcement_length++] = ' ';
+                    app->announcement[app->announcement_length] = '\0';
+                }
+            } else if(key >= 'a' && key <= 'z' && app->announcement_length < sizeof(app->announcement) - 1) {
+                app->announcement[app->announcement_length++] = app->keyboard_shift ? key - ('a' - 'A') : key;
+                app->announcement[app->announcement_length] = '\0';
+            }
+        } else if(event->key == InputKeyOk && event->type == InputTypeLong) {
+            if(app->announcement_length) {
+                char command[192];
+                snprintf(command, sizeof(command),
+                    "{\\"cmd\\":\\"COMMAND\\",\\"device\\":\\"default\\",\\"action\\":\\"%s\\",\\"text\\":\\"%s\\"}",
+                    app->text_command_mode ? "text_command" : "announce",
+                    app->announcement);
+                uart_send(command);
+                app->awaiting_reply = true;
+                app->reply_deadline = furi_get_tick() + 5000;
+                snprintf(app->status, sizeof(app->status), "Sending...");
+            } else {
+                snprintf(app->status, sizeof(app->status), "Enter some text first");
+            }
+            app->editing_announcement = false;
+        }
+        view_port_update(app->view_port);
+        return;
+    }
+
+    if(event->key == InputKeyBack) {
             app->editing_announcement = false;
         } else if(event->key == InputKeyUp) {
             app->announcement_char = (app->announcement_char + char_count - 1) % char_count;
@@ -226,6 +302,9 @@ static void input_callback(InputEvent* event, void* context) {
             memset(app->announcement, 0, sizeof(app->announcement));
             app->announcement_length = 0;
             app->announcement_char = 1;
+            app->keyboard_row = 0;
+            app->keyboard_col = 0;
+            app->keyboard_shift = false;
             app->text_command_mode = false;
             app->editing_announcement = true;
             break;
@@ -233,6 +312,9 @@ static void input_callback(InputEvent* event, void* context) {
             memset(app->announcement, 0, sizeof(app->announcement));
             app->announcement_length = 0;
             app->announcement_char = 1;
+            app->keyboard_row = 0;
+            app->keyboard_col = 0;
+            app->keyboard_shift = false;
             app->text_command_mode = true;
             app->editing_announcement = true;
             break;
