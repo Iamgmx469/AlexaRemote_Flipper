@@ -74,6 +74,8 @@ jobs:
           mkdir -p flipper/alexa_remote/assets
           cp esp32/alexa_remote/.pio/build/esp32-s2/alexa-remote.factory.bin flipper/alexa_remote/assets/esp32-s2-factory.bin
           sha256sum flipper/alexa_remote/assets/esp32-s2-factory.bin
+      - name: Update Unleashed 0.99 Flipper SDK
+        run: ufbt update --index-url=https://up.unleashedflip.com/directory.json --channel=release
       - name: Build Flipper FAP with bundled firmware
         working-directory: flipper/alexa_remote
         run: ufbt
